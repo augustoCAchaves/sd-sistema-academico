@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" font-family="DejaVu Sans, Noto Sans, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="960" viewBox="0 0 1600 960" font-family="DejaVu Sans, Noto Sans, Arial, sans-serif">
   <defs>
     <marker id="seta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#334155"/>
@@ -6,115 +6,152 @@
     <marker id="seta-grpc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/>
     </marker>
+    <marker id="seta-sql" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#0f766e"/>
+    </marker>
   </defs>
 
-  <rect width="1600" height="900" fill="#ffffff"/>
+  <rect width="1600" height="960" fill="#ffffff"/>
 
   <!-- Navegador -->
-  <rect x="30" y="330" width="220" height="150" rx="14" fill="#f1f5f9" stroke="#334155" stroke-width="2"/>
-  <text x="140" y="372" text-anchor="middle" font-size="22" font-weight="bold" fill="#0f172a">Navegador</text>
-  <text x="140" y="402" text-anchor="middle" font-size="16" fill="#334155">SPA Vue 3 + Vite</text>
-  <text x="140" y="428" text-anchor="middle" font-size="16" fill="#334155">token JWT na sessão</text>
-  <text x="140" y="454" text-anchor="middle" font-size="14" fill="#64748b">(também curl / .http)</text>
+  <rect x="25" y="150" width="210" height="140" rx="14" fill="#f1f5f9" stroke="#334155" stroke-width="2"/>
+  <text x="130" y="192" text-anchor="middle" font-size="22" font-weight="bold" fill="#0f172a">Navegador</text>
+  <text x="130" y="222" text-anchor="middle" font-size="16" fill="#334155">SPA Vue 3 + Vite</text>
+  <text x="130" y="248" text-anchor="middle" font-size="16" fill="#334155">token JWT na sessão</text>
+  <text x="130" y="272" text-anchor="middle" font-size="14" fill="#64748b">(também curl / Postman)</text>
+  <text x="130" y="330" text-anchor="middle" font-size="16" font-weight="bold" fill="#334155">HTTPS · REST/JSON</text>
+  <text x="130" y="352" text-anchor="middle" font-size="15" fill="#334155">Authorization: Bearer</text>
+  <text x="130" y="374" text-anchor="middle" font-size="14" fill="#64748b">TLS gerenciado pelo Google</text>
 
   <!-- GCP -->
-  <rect x="290" y="40" width="1290" height="830" rx="18" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" stroke-dasharray="10 6"/>
-  <text x="315" y="74" font-size="20" font-weight="bold" fill="#475569">Google Cloud Platform · VPC default (10.128.0.0/20) · Docker em cada VM</text>
+  <rect x="260" y="20" width="1320" height="920" rx="18" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" stroke-dasharray="10 6"/>
+  <text x="285" y="54" font-size="20" font-weight="bold" fill="#475569">Google Cloud Platform · us-central1 · só serviços gerenciados (0 VMs no Compute Engine)</text>
 
-  <!-- borda-vm -->
-  <rect x="320" y="100" width="480" height="680" rx="14" fill="#eff6ff" stroke="#3b82f6" stroke-width="2"/>
-  <text x="340" y="130" font-size="17" font-weight="bold" fill="#1d4ed8">borda-vm · única parte exposta à internet</text>
+  <!-- Cloud Run -->
+  <rect x="285" y="75" width="880" height="560" rx="14" fill="#eff6ff" stroke="#3b82f6" stroke-width="2"/>
+  <text x="305" y="104" font-size="17" font-weight="bold" fill="#1d4ed8">Cloud Run · 1 container por serviço · URL HTTPS pública (*.run.app) · escala automática</text>
 
-  <rect x="350" y="150" width="420" height="110" rx="12" fill="#ffffff" stroke="#3b82f6" stroke-width="2"/>
-  <text x="560" y="188" text-anchor="middle" font-size="21" font-weight="bold" fill="#0f172a">frontend · nginx :80</text>
-  <text x="560" y="216" text-anchor="middle" font-size="16" fill="#334155">serve o build do Vue</text>
-  <text x="560" y="240" text-anchor="middle" font-size="16" fill="#334155">proxy /api → gateway (sem CORS)</text>
+  <rect x="310" y="125" width="320" height="115" rx="12" fill="#ffffff" stroke="#3b82f6" stroke-width="2"/>
+  <text x="470" y="162" text-anchor="middle" font-size="21" font-weight="bold" fill="#0f172a">frontend</text>
+  <text x="470" y="190" text-anchor="middle" font-size="16" fill="#334155">nginx sem root · :8080</text>
+  <text x="470" y="216" text-anchor="middle" font-size="15" fill="#475569">build do Vue + proxy /api (sem CORS)</text>
 
-  <rect x="350" y="320" width="420" height="430" rx="12" fill="#ffffff" stroke="#3b82f6" stroke-width="2.5"/>
-  <text x="560" y="358" text-anchor="middle" font-size="22" font-weight="bold" fill="#0f172a">api-gateway · NestJS :3000</text>
-  <text x="560" y="384" text-anchor="middle" font-size="15" fill="#64748b">REST/JSON na borda · ponto único de entrada</text>
-  <g font-size="16" fill="#0f172a">
-    <rect x="372" y="404" width="376" height="40" rx="8" fill="#f1f5f9"/>
-    <text x="388" y="430">1 · CorrelationId middleware (log + cid)</text>
-    <rect x="372" y="452" width="376" height="40" rx="8" fill="#fee2e2"/>
-    <text x="388" y="478">2 · JwtAuthGuard (Bearer)  →  <tspan font-weight="bold" fill="#b91c1c">401</tspan></text>
-    <rect x="372" y="500" width="376" height="40" rx="8" fill="#fef3c7"/>
-    <text x="388" y="526">3 · ValidationPipe + DTO  →  <tspan font-weight="bold" fill="#b45309">400</tspan></text>
-    <rect x="372" y="548" width="376" height="40" rx="8" fill="#f1f5f9"/>
-    <text x="388" y="574">4 · Controller + mapper JSON → Protobuf</text>
-    <rect x="372" y="596" width="376" height="40" rx="8" fill="#ede9fe"/>
-    <text x="388" y="622">5 · Cliente gRPC com deadline</text>
-    <rect x="372" y="644" width="376" height="40" rx="8" fill="#dcfce7"/>
-    <text x="388" y="670">6 · Protobuf → JSON  →  <tspan font-weight="bold" fill="#15803d">200 / 201</tspan></text>
-    <text x="388" y="716" font-size="15" fill="#475569">ExceptionFilter: gRPC → HTTP</text>
-    <text x="388" y="736" font-size="15" fill="#475569">404 · 409 · 503 · 504</text>
+  <rect x="310" y="295" width="320" height="320" rx="12" fill="#ffffff" stroke="#3b82f6" stroke-width="2.5"/>
+  <text x="470" y="332" text-anchor="middle" font-size="21" font-weight="bold" fill="#0f172a">api-gateway</text>
+  <text x="470" y="358" text-anchor="middle" font-size="16" fill="#334155">NestJS · REST :3000</text>
+  <g font-size="15" fill="#0f172a">
+    <rect x="328" y="374" width="284" height="34" rx="8" fill="#fee2e2"/>
+    <text x="340" y="397">Guard JWT  →  <tspan font-weight="bold" fill="#b91c1c">401</tspan></text>
+    <rect x="328" y="414" width="284" height="34" rx="8" fill="#fef3c7"/>
+    <text x="340" y="437">ValidationPipe  →  <tspan font-weight="bold" fill="#b45309">400</tspan></text>
+    <rect x="328" y="454" width="284" height="34" rx="8" fill="#f1f5f9"/>
+    <text x="340" y="477">JSON ↔ Protobuf  →  <tspan font-weight="bold" fill="#15803d">200 / 201</tspan></text>
+    <rect x="328" y="494" width="284" height="34" rx="8" fill="#ede9fe"/>
+    <text x="340" y="517">cliente gRPC: deadline + retry</text>
+    <rect x="328" y="534" width="284" height="34" rx="8" fill="#f1f5f9"/>
+    <text x="340" y="557">ExceptionFilter gRPC → HTTP</text>
+    <text x="340" y="596" font-size="14" fill="#475569">404 · 409 · 503 · 504</text>
   </g>
 
-  <!-- matricula-vm -->
-  <rect x="890" y="100" width="660" height="300" rx="14" fill="#faf5ff" stroke="#7c3aed" stroke-width="2"/>
-  <text x="910" y="130" font-size="17" font-weight="bold" fill="#6d28d9">matricula-vm · rede interna</text>
-  <rect x="915" y="150" width="320" height="200" rx="12" fill="#ffffff" stroke="#7c3aed" stroke-width="2.5"/>
-  <text x="1075" y="190" text-anchor="middle" font-size="21" font-weight="bold" fill="#0f172a">matricula-service</text>
-  <text x="1075" y="218" text-anchor="middle" font-size="16" fill="#334155">NestJS · gRPC :50051</text>
-  <text x="1075" y="252" text-anchor="middle" font-size="15" fill="#475569">SolicitarMatricula</text>
-  <text x="1075" y="274" text-anchor="middle" font-size="15" fill="#475569">ListarMatriculas</text>
-  <text x="1075" y="306" text-anchor="middle" font-size="14" fill="#64748b">idempotência (request_id)</text>
-  <text x="1075" y="328" text-anchor="middle" font-size="14" fill="#64748b">compensação (LiberarVaga)</text>
+  <rect x="800" y="125" width="340" height="215" rx="12" fill="#ffffff" stroke="#7c3aed" stroke-width="2.5"/>
+  <text x="970" y="162" text-anchor="middle" font-size="21" font-weight="bold" fill="#0f172a">matricula-service</text>
+  <text x="970" y="190" text-anchor="middle" font-size="16" fill="#334155">NestJS · gRPC (HTTP/2) :50051</text>
+  <text x="970" y="224" text-anchor="middle" font-size="15" fill="#475569">SolicitarMatricula · ListarMatriculas</text>
+  <text x="970" y="256" text-anchor="middle" font-size="14" fill="#64748b">idempotência (request_id)</text>
+  <text x="970" y="278" text-anchor="middle" font-size="14" fill="#64748b">compensação (LiberarVaga)</text>
+  <text x="970" y="310" text-anchor="middle" font-size="14" fill="#64748b">cliente do registro: deadline 2 s + retry</text>
 
-  <g transform="translate(1330,165)">
-    <path d="M0,20 a90,20 0 0,0 180,0 v130 a90,20 0 0,1 -180,0 z" fill="#ffffff" stroke="#7c3aed" stroke-width="2"/>
-    <ellipse cx="90" cy="20" rx="90" ry="20" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/>
-    <text x="90" y="78" text-anchor="middle" font-size="18" font-weight="bold" fill="#0f172a">PostgreSQL</text>
-    <text x="90" y="104" text-anchor="middle" font-size="16" fill="#334155">matricula_db</text>
-    <text x="90" y="130" text-anchor="middle" font-size="13" fill="#64748b">matriculas</text>
+  <rect x="800" y="420" width="340" height="195" rx="12" fill="#ffffff" stroke="#7c3aed" stroke-width="2.5"/>
+  <text x="970" y="457" text-anchor="middle" font-size="21" font-weight="bold" fill="#0f172a">registro-service</text>
+  <text x="970" y="485" text-anchor="middle" font-size="16" fill="#334155">NestJS · gRPC (HTTP/2) :50052</text>
+  <text x="970" y="519" text-anchor="middle" font-size="15" fill="#475569">turmas · vagas · pré-requisitos · alunos</text>
+  <text x="970" y="551" text-anchor="middle" font-size="14" fill="#64748b">reserva atômica (um único UPDATE)</text>
+  <text x="970" y="583" text-anchor="middle" font-size="14" fill="#64748b">FALHA_SIMULADA (demo de resiliência)</text>
+
+  <!-- Cloud SQL -->
+  <rect x="1190" y="75" width="365" height="560" rx="14" fill="#f0fdfa" stroke="#0f766e" stroke-width="2"/>
+  <text x="1210" y="104" font-size="17" font-weight="bold" fill="#0f766e">Cloud SQL · PostgreSQL 17</text>
+  <text x="1210" y="126" font-size="14" fill="#115e59">instância academico-pg · backup diário</text>
+  <g transform="translate(1360,165)">
+    <path d="M0,20 a90,20 0 0,0 180,0 v120 a90,20 0 0,1 -180,0 z" fill="#ffffff" stroke="#0f766e" stroke-width="2"/>
+    <ellipse cx="90" cy="20" rx="90" ry="20" fill="#ccfbf1" stroke="#0f766e" stroke-width="2"/>
+    <text x="90" y="76" text-anchor="middle" font-size="18" font-weight="bold" fill="#0f172a">matricula_db</text>
+    <text x="90" y="102" text-anchor="middle" font-size="14" fill="#334155">dono: matricula_app</text>
+    <text x="90" y="124" text-anchor="middle" font-size="13" fill="#64748b">matriculas</text>
   </g>
-
-  <!-- registro-vm -->
-  <rect x="890" y="480" width="660" height="300" rx="14" fill="#faf5ff" stroke="#7c3aed" stroke-width="2"/>
-  <text x="910" y="510" font-size="17" font-weight="bold" fill="#6d28d9">registro-vm · rede interna</text>
-  <rect x="915" y="530" width="320" height="200" rx="12" fill="#ffffff" stroke="#7c3aed" stroke-width="2.5"/>
-  <text x="1075" y="570" text-anchor="middle" font-size="21" font-weight="bold" fill="#0f172a">registro-service</text>
-  <text x="1075" y="598" text-anchor="middle" font-size="16" fill="#334155">NestJS · gRPC :50052</text>
-  <text x="1075" y="632" text-anchor="middle" font-size="15" fill="#475569">turmas, vagas, pré-requisitos</text>
-  <text x="1075" y="654" text-anchor="middle" font-size="15" fill="#475569">alunos e aprovações</text>
-  <text x="1075" y="688" text-anchor="middle" font-size="14" fill="#64748b">reserva atômica de vaga</text>
-  <text x="1075" y="710" text-anchor="middle" font-size="14" fill="#64748b">(um único UPDATE)</text>
-
-  <g transform="translate(1330,545)">
-    <path d="M0,20 a90,20 0 0,0 180,0 v130 a90,20 0 0,1 -180,0 z" fill="#ffffff" stroke="#7c3aed" stroke-width="2"/>
-    <ellipse cx="90" cy="20" rx="90" ry="20" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/>
-    <text x="90" y="78" text-anchor="middle" font-size="18" font-weight="bold" fill="#0f172a">PostgreSQL</text>
-    <text x="90" y="104" text-anchor="middle" font-size="16" fill="#334155">registro_db</text>
-    <text x="90" y="130" text-anchor="middle" font-size="13" fill="#64748b">turmas · alunos · ...</text>
+  <g transform="translate(1360,440)">
+    <path d="M0,20 a90,20 0 0,0 180,0 v120 a90,20 0 0,1 -180,0 z" fill="#ffffff" stroke="#0f766e" stroke-width="2"/>
+    <ellipse cx="90" cy="20" rx="90" ry="20" fill="#ccfbf1" stroke="#0f766e" stroke-width="2"/>
+    <text x="90" y="76" text-anchor="middle" font-size="18" font-weight="bold" fill="#0f172a">registro_db</text>
+    <text x="90" y="102" text-anchor="middle" font-size="14" fill="#334155">dono: registro_app</text>
+    <text x="90" y="124" text-anchor="middle" font-size="13" fill="#64748b">turmas · alunos · …</text>
   </g>
+  <text x="1450" y="362" text-anchor="middle" font-size="14" fill="#115e59">um banco por serviço:</text>
+  <text x="1450" y="382" text-anchor="middle" font-size="14" fill="#115e59">cada usuário só conecta</text>
+  <text x="1450" y="402" text-anchor="middle" font-size="14" fill="#115e59">no próprio banco</text>
 
-  <!-- Setas HTTP -->
-  <path d="M250,380 C300,380 300,205 344,205" fill="none" stroke="#334155" stroke-width="2.5" marker-end="url(#seta)"/>
-  <text x="140" y="520" text-anchor="middle" font-size="16" fill="#334155" font-weight="bold">HTTP · REST/JSON</text>
-  <text x="140" y="542" text-anchor="middle" font-size="15" fill="#334155">Authorization: Bearer</text>
-  <path d="M560,260 L560,314" fill="none" stroke="#334155" stroke-width="2.5" marker-end="url(#seta)"/>
-  <text x="572" y="294" font-size="15" fill="#334155">/api/v1/*</text>
+  <!-- Setas HTTPS -->
+  <path d="M235,200 L304,190" fill="none" stroke="#334155" stroke-width="2.5" marker-end="url(#seta)"/>
+  <path d="M470,240 L470,289" fill="none" stroke="#334155" stroke-width="2.5" marker-end="url(#seta)"/>
+  <text x="482" y="270" font-size="15" fill="#334155">HTTPS /api/v1/*</text>
 
   <!-- Setas gRPC -->
-  <path d="M770,460 C840,460 840,250 909,250" fill="none" stroke="#7c3aed" stroke-width="3" marker-end="url(#seta-grpc)"/>
-  <path d="M770,640 C840,640 840,630 909,630" fill="none" stroke="#7c3aed" stroke-width="3" marker-end="url(#seta-grpc)"/>
-  <text x="790" y="440" font-size="15" font-weight="bold" fill="#6d28d9">gRPC</text>
-  <text x="790" y="616" font-size="15" font-weight="bold" fill="#6d28d9">gRPC</text>
-  <text x="790" y="806" font-size="15" fill="#6d28d9">gRPC = Protobuf binário sobre HTTP/2</text>
+  <path d="M630,420 C710,420 710,232 794,232" fill="none" stroke="#7c3aed" stroke-width="3" marker-end="url(#seta-grpc)"/>
+  <path d="M630,520 C710,520 710,520 794,520" fill="none" stroke="#7c3aed" stroke-width="3" marker-end="url(#seta-grpc)"/>
+  <text x="650" y="300" font-size="15" font-weight="bold" fill="#6d28d9">gRPC</text>
+  <text x="650" y="320" font-size="13" fill="#6d28d9">TLS :443</text>
+  <text x="650" y="545" font-size="15" font-weight="bold" fill="#6d28d9">gRPC</text>
+  <text x="650" y="565" font-size="13" fill="#6d28d9">TLS :443</text>
 
-  <path d="M1190,350 L1190,524" fill="none" stroke="#7c3aed" stroke-width="3" marker-end="url(#seta-grpc)"/>
-  <rect x="1200" y="408" width="236" height="60" rx="6" fill="#faf5ff"/>
-  <text x="1206" y="428" font-size="14" fill="#6d28d9" font-weight="bold">VerificarPreRequisitos</text>
-  <text x="1206" y="446" font-size="14" fill="#6d28d9" font-weight="bold">ReservarVaga</text>
-  <text x="1206" y="464" font-size="14" fill="#6d28d9" font-weight="bold">LiberarVaga</text>
+  <path d="M970,340 L970,414" fill="none" stroke="#7c3aed" stroke-width="3" marker-end="url(#seta-grpc)"/>
+  <text x="956" y="362" text-anchor="end" font-size="13" fill="#6d28d9" font-weight="bold">VerificarPreRequisitos</text>
+  <text x="956" y="380" text-anchor="end" font-size="13" fill="#6d28d9" font-weight="bold">ReservarVaga · LiberarVaga</text>
+  <text x="956" y="398" text-anchor="end" font-size="12" fill="#6d28d9">gRPC · TLS :443</text>
 
-  <!-- Prisma -->
-  <path d="M1235,250 L1324,250" fill="none" stroke="#334155" stroke-width="2.5" marker-end="url(#seta)"/>
-  <text x="1250" y="240" font-size="14" fill="#334155">Prisma</text>
-  <path d="M1235,630 L1324,630" fill="none" stroke="#334155" stroke-width="2.5" marker-end="url(#seta)"/>
-  <text x="1250" y="620" font-size="14" fill="#334155">Prisma</text>
+  <!-- Setas SQL -->
+  <path d="M1140,240 L1354,240" fill="none" stroke="#0f766e" stroke-width="2.5" marker-end="url(#seta-sql)"/>
+  <path d="M1140,520 L1354,520" fill="none" stroke="#0f766e" stroke-width="2.5" marker-end="url(#seta-sql)"/>
+  <text x="1200" y="230" font-size="13" fill="#0f766e">Prisma</text>
+  <text x="1200" y="510" font-size="13" fill="#0f766e">Prisma</text>
+  <text x="1200" y="262" font-size="12" fill="#0f766e">socket /cloudsql</text>
+  <text x="1200" y="542" font-size="12" fill="#0f766e">socket /cloudsql</text>
+
+  <!-- Serviços de apoio -->
+  <text x="285" y="672" font-size="17" font-weight="bold" fill="#475569">Serviços gerenciados de apoio</text>
+  <g font-size="14" fill="#334155">
+    <rect x="285" y="688" width="246" height="128" rx="12" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>
+    <text x="300" y="716" font-size="17" font-weight="bold" fill="#0f172a">Artifact Registry</text>
+    <text x="300" y="744">6 imagens Docker:</text>
+    <text x="300" y="766">4 runtime (distroless)</text>
+    <text x="300" y="788">2 de migrate</text>
+
+    <rect x="543" y="688" width="246" height="128" rx="12" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>
+    <text x="558" y="716" font-size="17" font-weight="bold" fill="#0f172a">Cloud Run Jobs</text>
+    <text x="558" y="744">migrations do Prisma</text>
+    <text x="558" y="766">seed / limpeza da demo</text>
+    <text x="558" y="788">(rodam e terminam)</text>
+
+    <rect x="801" y="688" width="246" height="128" rx="12" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>
+    <text x="816" y="716" font-size="17" font-weight="bold" fill="#0f172a">Secret Manager</text>
+    <text x="816" y="744">JWT_SECRET · APP_PASSWORD</text>
+    <text x="816" y="766">DATABASE_URL de cada</text>
+    <text x="816" y="788">serviço</text>
+
+    <rect x="1059" y="688" width="246" height="128" rx="12" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>
+    <text x="1074" y="716" font-size="17" font-weight="bold" fill="#0f172a">Cloud Logging</text>
+    <text x="1074" y="744">logs JSON dos 4 serviços</text>
+    <text x="1074" y="766">severity · cid · tentativa</text>
+    <text x="1074" y="788">filtro jsonPayload.cid</text>
+
+    <rect x="1317" y="688" width="238" height="128" rx="12" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>
+    <text x="1332" y="716" font-size="17" font-weight="bold" fill="#0f172a">IAM</text>
+    <text x="1332" y="744">service account própria:</text>
+    <text x="1332" y="766">cloudsql.client</text>
+    <text x="1332" y="788">secretAccessor</text>
+  </g>
 
   <!-- Rodapé -->
-  <text x="320" y="836" font-size="16" fill="#334155"><tspan font-weight="bold">Contrato único:</tspan> packages/contratos-grpc (registro.proto · matricula.proto)</text>
-  <text x="320" y="858" font-size="16" fill="#334155"><tspan font-weight="bold">Um banco por serviço</tspan> · deadline em toda chamada gRPC · portas gRPC liberadas só para a sub-rede</text>
+  <text x="285" y="862" font-size="16" fill="#334155"><tspan font-weight="bold">Resiliência:</tspan> retry automático (até 3×, backoff exponencial) só em métodos idempotentes · deadline em toda chamada gRPC</text>
+  <text x="285" y="888" font-size="16" fill="#334155">serviço fora do ar → 503 em menos de 1 s, e o resto do sistema continua respondendo · compensação da vaga reservada</text>
+  <text x="285" y="914" font-size="16" fill="#334155"><tspan font-weight="bold">Contrato único:</tspan> packages/contratos-grpc (registro.proto · matricula.proto)</text>
 </svg>

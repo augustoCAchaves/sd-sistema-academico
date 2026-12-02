@@ -1,10 +1,15 @@
 # Sistema Acadêmico Distribuído
 
-Trabalho 2 de **Sistemas Distribuídos** (INF/UFG). Evolui o
+Trabalho Final de **Sistemas Distribuídos** (INF/UFG). Evolui o
 [Trabalho 1](https://github.com/augustoCAchaves/sd-matricula-grpc), em que dois
 microsserviços gRPC decidiam uma matrícula com dados em memória, para um
 sistema completo: **frontend web → API Gateway REST com JWT → microsserviços
-gRPC → PostgreSQL**, tudo em containers.
+gRPC → PostgreSQL**, tudo em containers e implantado em **serviços gerenciados
+do Google Cloud** (Cloud Run + Cloud SQL), sem nenhuma VM.
+
+**No ar:** https://frontend-279015981616.us-central1.run.app (login `2021001`, senha `sd2026`).
+A versão do Trabalho 2, com uma VM por serviço, está na tag
+[`v2-entrega-t2`](https://github.com/augustoCAchaves/sd-sistema-academico/tree/v2-entrega-t2).
 
 **Domínio:** dia de matrícula. Muitos alunos disputam as mesmas vagas ao mesmo
 tempo. O aluno escolhe uma turma, e o sistema verifica pré-requisitos, reserva
@@ -38,7 +43,8 @@ a vaga de forma atômica e grava o resultado, deferido ou indeferido.
 | `services/registro-service` | NestJS + gRPC + Prisma | 50052 (interna) | Turmas, vagas (reserva atômica), pré-requisitos, histórico e alunos |
 | `services/matricula-service` | NestJS + gRPC + Prisma | 50051 (interna) | Decide e grava matrículas; é servidor do gateway e cliente do registro |
 | `packages/contratos-grpc` | `.proto` + `@grpc/proto-loader` | — | Fonte única dos contratos e cliente gRPC compartilhado |
-| `postgres-registro` / `postgres-matricula` | PostgreSQL 17 | 5432 / 5433 (só `127.0.0.1`) | **Um banco por serviço**, sem chave estrangeira entre eles |
+| `postgres-registro` / `postgres-matricula` | PostgreSQL 17 | 5432 / 5433 (só `127.0.0.1`) | **Um banco por serviço**, sem chave estrangeira entre eles. No GCP, os dois bancos ficam numa instância do **Cloud SQL** |
+| `registro-migrate` / `matricula-migrate` | imagem `migrate` de cada serviço | — | Aplicam as migrations e terminam antes de o serviço subir. No GCP, são **Cloud Run Jobs** |
 
 ### Jornada de uma matrícula
 
@@ -155,17 +161,18 @@ grpc-js. Esses detalhes ficam só no log, ligados pelo `correlation_id`.
 cp .env.example .env
 sed -i "s/^JWT_SECRET=.*/JWT_SECRET=$(openssl rand -hex 32)/" .env   # o compose recusa subir sem JWT_SECRET
 
-docker compose up -d --build     # 2 bancos, 2 serviços gRPC, gateway e frontend
-docker compose ps                # os 6 containers "Up", os bancos "(healthy)"
+docker compose up -d --build     # 2 bancos, migrations, 2 serviços gRPC, gateway e frontend
+docker compose ps -a             # 6 containers "Up" (bancos "healthy") e os 2 *-migrate "Exited (0)"
 scripts/reset-demo.sh            # seed do registro + limpeza das matrículas
 ```
 
 Abra **http://localhost:8080** e entre com a matrícula `2021001` e a senha
 `sd2026`, que é o `APP_PASSWORD` do `.env`.
 
-As migrations do Prisma rodam sozinhas quando cada serviço sobe
-(`prisma migrate deploy`). O seed é separado, para poder voltar ao estado
-inicial antes de cada demo.
+As migrations do Prisma (`prisma migrate deploy`) rodam nos serviços
+`registro-migrate` e `matricula-migrate`, que terminam antes de cada serviço
+subir (`depends_on: service_completed_successfully`). O seed é separado, para
+poder voltar ao estado inicial antes de cada demo.
 
 **Frontend em modo dev** (hot reload, com o resto do sistema no compose):
 
@@ -213,7 +220,7 @@ acrescenta uma turma quase lotada:
 | `scripts/demo-curl.sh [URL]` | Bateria de 16 passos com status esperado: 401, 401, 401, 200, 200, 400, 400, 401, 201, 201, 409, 201, 201, 404, 200 e, por fim, o registro parado (503/504). Sem URL, roda local e reseta os bancos |
 | `postman/sd-sistema-academico.postman_collection.json` | A mesma bateria no Postman, mais o histórico, com testes por requisição. Roda também via Newman: `newman run postman/*.json` |
 | `scripts/concorrencia.sh [URL]` | 10 alunos disputam ao mesmo tempo a **última vaga** da `SO-2026-1`: exatamente 1 DEFERIDA, 9 INDEFERIDA_SEM_VAGA, turma em 30/30 |
-| `scripts/db.sh [registro\|matricula]` | Os SELECTs da demo (vagas por turma, matrículas gravadas) nos bancos que rodam naquele host |
+| `scripts/db.sh [registro\|matricula]` | Os SELECTs da demo (vagas por turma, matrículas gravadas) nos bancos locais. No GCP, use o **Cloud SQL Studio** no Console |
 | `scripts/grpc.sh <registro\|matricula> <Metodo> [json]` | Chama os serviços gRPC **por dentro** da rede do compose (grpcurl em container), sem passar pelo gateway |
 | `pnpm db:psql:registro` / `pnpm db:psql:matricula` | `psql` dentro de cada banco |
 
@@ -263,15 +270,41 @@ sobrevivem a `docker compose restart` e a `docker compose down`. Só
 - **Rastreamento.** O correlation id é gerado no gateway (ou aceito do
   cliente) e propagado na metadata gRPC até o último serviço.
 - **Configuração por ambiente.** Nenhum endereço é fixo no código. No compose,
-  os serviços se acham pelo nome (`registro-service:50052`). Em VMs, usam o IP
-  interno da outra VM.
+  os serviços se acham pelo nome (`registro-service:50052`). No Cloud Run, pela
+  URL HTTPS do outro serviço (`registro-service-….run.app:443`), configurada como
+  variável de ambiente no painel.
+
+### Tolerância a falhas
+
+| Mecanismo | Onde | O que garante |
+|---|---|---|
+| **Retry automático** com backoff exponencial (até 3 tentativas, 100 ms → 200 ms) | `retryPolicy` nativa do gRPC no [`ClienteGrpc`](packages/contratos-grpc/src/grpc-client.ts) | Uma falha transitória (`UNAVAILABLE`, como uma instância reiniciando) não chega ao usuário |
+| Retry **só em métodos idempotentes** (`METODOS_COM_RETRY`) | idem | Leituras e `SolicitarMatricula` (idempotente pelo `request_id`) podem ser repetidas. `ReservarVaga` e `LiberarVaga` **não**: repetir depois de uma resposta perdida ocuparia duas vagas |
+| **Deadline** em toda chamada | gateway (8 s) e matrícula → registro (2 s) | Serviço lento ou parado vira 503/504, sem travar quem chama. As tentativas de retry cabem na mesma deadline |
+| **Queda tratada** | `ExceptionFilter` do gateway | `UNAVAILABLE` → **503** com mensagem amigável, em menos de 1 s |
+| **Degradação graciosa** | arquitetura | Com o registro fora do ar, "Minhas matrículas" (que só depende do matricula-service) continua respondendo 200 |
+| **Compensação** | matricula-service | Se gravar a matrícula falhar depois de reservar a vaga, `LiberarVaga` devolve a vaga |
+| **Plataforma** | Cloud Run / Cloud SQL | Container que cai é reiniciado; escala de 1 a 2 instâncias; backup diário do banco |
+
+O servidor registra o número da tentativa (`tentativa=2`), lido do metadata
+`grpc-previous-rpc-attempts` que o grpc-js envia nos retries. Para demonstrar,
+a variável `FALHA_SIMULADA` do registro-service, editável no painel do Cloud Run, aceita:
+
+- `transitoria`: a 1ª tentativa de cada método com retry falha com `UNAVAILABLE`, e a 2ª passa. O usuário não vê erro nenhum, e o Cloud Logging mostra as duas tentativas com o mesmo `cid`.
+- `total`: todo método falha.
+- `off`: comportamento normal.
+
+A queda real é feita com `scripts/gcp.sh cair`, que aplica `--scaling 0` e desativa o
+serviço. O Cloud Run passa a responder `UNAVAILABLE`, e `scripts/gcp.sh voltar` religa o serviço em cerca de 7 s.
 
 ---
 
 ## 8. Configuração
 
-Todas as variáveis vêm do `.env`, que o compose lê da raiz. O arquivo
-`.env.example` é o modelo versionado.
+Localmente, todas as variáveis vêm do `.env`, que o compose lê da raiz. O
+arquivo `.env.example` é o modelo versionado. No Cloud Run, as mesmas
+variáveis ficam na aba **Variáveis e secrets** de cada serviço, e os valores
+sensíveis são referências ao Secret Manager (seção 9).
 
 | Variável | Default | Uso |
 |---|---|---|
@@ -280,84 +313,95 @@ Todas as variáveis vêm do `.env`, que o compose lê da raiz. O arquivo
 | `APP_PASSWORD` | `sd2026` | Senha única de laboratório para o login |
 | `REGISTRO_GRPC_URL` | `registro-service:50052` | Onde o gateway e o matricula-service acham o registro |
 | `MATRICULA_GRPC_URL` | `matricula-service:50051` | Onde o gateway acha o matricula-service |
-| `GATEWAY_HOST` | `api-gateway:3000` | Para onde o nginx do frontend encaminha `/api` |
+| `GATEWAY_URL` | `http://api-gateway:3000` | Para onde o nginx do frontend encaminha `/api` (no Cloud Run, `https://api-gateway-….run.app`) |
+| `FALHA_SIMULADA` | `off` | Demonstração de tolerância a falhas no registro: `off`, `transitoria` ou `total` |
+| `LOG_FORMAT` | texto | `json` gera logs estruturados para o Cloud Logging (`severity`, `servico`, `cid`, `tentativa`) |
 
-Dentro dos containers também existem `GRPC_DEADLINE_MS` (gateway, 8000),
-`REGISTRO_DEADLINE_MS` (matrícula, 2000) e `JWT_EXPIRES_IN` (gateway, 3600 s).
+Dentro dos containers também existem `PORT` (o Cloud Run injeta essa variável), `GRPC_DEADLINE_MS` (gateway, 8000),
+`REGISTRO_DEADLINE_MS` (matrícula, 2000), `JWT_EXPIRES_IN` (gateway, 3600 s; 28800 no GCP) e
+`DB_POOL_MAX` (conexões por instância, 5).
 
 ---
 
-## 9. Deploy no Google Cloud
+## 9. Deploy no Google Cloud (serviços gerenciados)
 
-Cada componente roda na sua própria VM (`e2-medium`, Debian 12, zona
-`us-central1-a`). Os containers e as imagens são os mesmos do compose local.
-Só muda quais serviços cada VM sobe e quais portas ela publica.
+Nenhum componente roda em VM: o Compute Engine do projeto está vazio
+(`gcloud compute instances list` → `Listed 0 items`). Região `us-central1`.
 
-| VM | IP interno | Containers | Entrada permitida (firewall) |
+| Serviço gerenciado | Uso |
+|---|---|
+| **Cloud Run** | Os 4 componentes, cada um como um serviço com URL HTTPS pública, de 1 a 2 instâncias |
+| **Cloud Run Jobs** | `registro-migrate` e `matricula-migrate` (migrations), `registro-seed` e `matricula-limpar` (reset da demo) |
+| **Cloud SQL** | PostgreSQL 17 (`academico-pg`, `db-f1-micro`), com `registro_db` e `matricula_db`. Cada serviço tem um usuário que é dono do próprio banco e não consegue conectar no outro |
+| **Artifact Registry** | Repositório `sd-academico` com as 6 imagens (4 de runtime e 2 de migrate) |
+| **Secret Manager** | `jwt-secret`, `app-password`, `registro-database-url`, `matricula-database-url` |
+| **Cloud Logging** | Logs JSON dos serviços. O filtro `jsonPayload.cid="<id>"` mostra uma requisição atravessando gateway, matrícula e registro |
+| **IAM** | Service account `sd-academico-run`, só com `cloudsql.client` e `secretmanager.secretAccessor` |
+
+| Serviço | URL pública (HTTPS) | Protocolo | Como verificar |
 |---|---|---|---|
-| `borda-vm` | `10.128.0.10` | `api-gateway` + `frontend` | tcp:80 e tcp:3000 da internet (`t2-borda-web`) |
-| `registro-vm` | `10.128.0.11` | `postgres-registro` + `registro-service` | tcp:50052 só da sub-rede `10.128.0.0/20` (`t2-grpc-interno`) |
-| `matricula-vm` | `10.128.0.12` | `postgres-matricula` + `matricula-service` | tcp:50051 só da sub-rede `10.128.0.0/20` (`t2-grpc-interno`) |
+| frontend | https://frontend-279015981616.us-central1.run.app | HTTPS (página + proxy `/api`) | Abrir no navegador |
+| api-gateway | https://api-gateway-279015981616.us-central1.run.app | REST/JSON | `curl …/api/v1/health` → 200; `…/api/v1/turmas` sem token → 401 |
+| matricula-service | https://matricula-service-279015981616.us-central1.run.app | gRPC (HTTP/2, TLS :443) | `grpcurl -import-path packages/contratos-grpc/proto -proto matricula.proto -d '{"matricula_aluno":"2021001"}' matricula-service-279015981616.us-central1.run.app:443 matricula.MatriculaService/ListarMatriculas` |
+| registro-service | https://registro-service-279015981616.us-central1.run.app | gRPC (HTTP/2, TLS :443) | `grpcurl -import-path packages/contratos-grpc/proto -proto registro.proto registro-service-279015981616.us-central1.run.app:443 registro.RegistroAcademicoService/ListarTurmas` |
 
 ```
- navegador ──HTTP :80──▶ borda-vm (IP externo fixo)
-                           nginx ──/api──▶ api-gateway
-                                            ├──gRPC 10.128.0.11:50052──▶ registro-vm  ─▶ registro_db
-                                            └──gRPC 10.128.0.12:50051──▶ matricula-vm ─▶ matricula_db
-                                                                            └──gRPC 10.128.0.11:50052──▶ registro-vm
+ navegador ──HTTPS──▶ frontend (Cloud Run, nginx) ──HTTPS /api──▶ api-gateway (Cloud Run)
+                                          ├──gRPC/TLS :443──▶ registro-service  (Cloud Run) ──socket /cloudsql──▶ Cloud SQL registro_db
+                                          └──gRPC/TLS :443──▶ matricula-service (Cloud Run) ──socket /cloudsql──▶ Cloud SQL matricula_db
+                                                                   └──gRPC/TLS :443──▶ registro-service
 ```
 
-- **IP interno vs. externo.** VM ↔ VM usa o IP interno, fixado na criação
-  (`--private-network-ip`). Por isso o `.env` já nasce com os endereços certos.
-  O navegador usa o IP externo da `borda-vm`, que é **reservado**
-  (`t2-borda-ip`) e não muda com stop/start.
-- **Um `.env` para as três VMs** (`.env.gcp`, gerado pelo script e fora do
-  git). Ele traz `COMPOSE_FILE=docker-compose.yml:docker-compose.gcp.yml`,
-  então todo `docker compose` na VM já aplica o override
-  [`docker-compose.gcp.yml`](docker-compose.gcp.yml). O override publica as
-  portas gRPC, que as outras VMs precisam alcançar, troca o frontend de
-  `8080` para `80` e liga o `restart: unless-stopped`.
-- **As portas gRPC não são alcançáveis da internet.** As VMs de serviço têm IP
-  externo só para baixar o Docker e clonar o repositório.
-- O `restart: unless-stopped` (só nas VMs) mantém os containers vivos depois
-  de fechar o SSH e de um reboot da VM. No compose local ele não existe, então
-  os containers não sobem sozinhos quando o computador liga.
+- **HTTPS e gRPC no Cloud Run.** O Google termina o TLS na borda e entrega a
+  requisição ao container em HTTP/2 sem TLS (`--use-http2` nos dois serviços
+  gRPC). Por isso o cliente gRPC usa TLS quando o alvo termina em `:443`, e
+  texto puro no compose.
+- **Banco sem IP liberado.** Os serviços falam com o Cloud SQL por um socket
+  Unix (`--add-cloudsql-instances`), autenticados pela service account. A
+  `DATABASE_URL` fica no formato `postgresql://USER:SENHA@localhost/DB?host=/cloudsql/PROJETO:REGIAO:INSTANCIA`.
+- **Uma instância sempre quente** (`--min-instances 1`, `--cpu-boost`). Sem isso, o cold start do
+  NestJS + Prisma passaria do prazo de 2 s entre matrícula e registro.
 
 ### Passo a passo
 
-Pré-requisito: `gcloud auth login` e o projeto configurado (`gcloud config set project <ID>`).
+Pré-requisitos: `gcloud auth login`, Docker e um `.env.cloudrun` (não versionado) com
+`GCP_PROJECT`, `GCP_REGION`, `SQL_INSTANCE`, `SQL_ROOT_PASSWORD`, `REGISTRO_DB_PASSWORD`,
+`MATRICULA_DB_PASSWORD`, `JWT_SECRET` e `APP_PASSWORD`.
 
 ```bash
-scripts/gcp.sh criar     # firewall, IP externo fixo e as 3 VMs; o startup script instala Docker e clona o repo
-scripts/gcp.sh subir     # gera o .env.gcp, envia para cada VM e roda `docker compose up -d --build` (registro → matrícula → borda)
-scripts/gcp.sh reset     # seed do registro_db e limpeza do matricula_db
-scripts/gcp.sh status    # containers de cada VM + URL pública
+# 1. Cloud SQL (uma vez; leva ~10 min)
+gcloud sql instances create academico-pg --database-version=POSTGRES_17 --edition=enterprise \
+  --tier=db-f1-micro --region=us-central1 --root-password="$SQL_ROOT_PASSWORD"
+# bancos e usuários (via Cloud SQL Auth Proxy ou Cloud SQL Studio):
+#   CREATE ROLE registro_app LOGIN PASSWORD '...';   CREATE DATABASE registro_db OWNER registro_app;
+#   CREATE ROLE matricula_app LOGIN PASSWORD '...';  CREATE DATABASE matricula_db OWNER matricula_app;
+#   REVOKE CONNECT ON DATABASE registro_db FROM PUBLIC;  REVOKE CONNECT ON DATABASE matricula_db FROM PUBLIC;
+
+scripts/gcp.sh setup     # APIs, Artifact Registry, service account e segredos
+scripts/gcp.sh build     # docker build + push das 6 imagens
+scripts/gcp.sh deploy    # Jobs de migrate + os 4 serviços no Cloud Run
+scripts/gcp.sh reset     # seed do registro_db e limpeza do matricula_db (Cloud Run Jobs)
+scripts/gcp.sh status    # serviços, URLs e jobs
 ```
 
-Depois disso, a mesma bateria local roda contra a nuvem:
+A mesma bateria local roda contra a nuvem:
 
 ```bash
-scripts/demo-curl.sh http://<IP-EXTERNO>          # 15 passos, sem o 503
-scripts/concorrencia.sh http://<IP-EXTERNO>       # 1 DEFERIDA, 9 SEM_VAGA entre VMs
-newman run postman/*.json --env-var baseUrl=http://<IP-EXTERNO>/api/v1
+scripts/demo-curl.sh https://frontend-279015981616.us-central1.run.app        # 15 passos
+scripts/concorrencia.sh https://frontend-279015981616.us-central1.run.app     # 1 DEFERIDA, 9 SEM_VAGA
 ```
 
 | Comando | Para quê |
 |---|---|
-| `scripts/gcp.sh logs <borda\|registro\|matricula>` | Acompanha o log do serviço daquela VM (um terminal por VM na demo) |
-| `scripts/gcp.sh db` | Os SELECTs da demo, cada um na VM do seu banco |
-| `scripts/gcp.sh ssh registro 'sudo docker compose stop registro-service'` | Derruba o registro para mostrar o **503** (`start` para religar; volta em ~5 s) |
-| `scripts/gcp.sh subir borda` | Redeploy de uma VM só (faz `git pull` e rebuild) |
-| `scripts/gcp.sh desligar` / `ligar` | Para as VMs e o custo de CPU; os dados ficam nos volumes |
+| `scripts/gcp.sh deploy gateway` | Redeploy de um componente. Depois da criação, só troca a imagem e mantém o que foi editado no painel |
+| `scripts/gcp.sh logs <registro\|matricula\|gateway\|frontend>` | Últimas linhas de log (o Logs Explorer do Console mostra o mesmo, com filtros) |
+| `scripts/gcp.sh cair` / `voltar` | Desativa e reativa o registro-service (`--scaling 0` / `auto`) para mostrar o 503 e a degradação graciosa |
+| `scripts/gcp.sh desligar` / `ligar` | Zera as instâncias e para o Cloud SQL, ou religa tudo. Os dados ficam no Cloud SQL |
 
-> **Use a porta 80 também para o Postman e o curl.** O nginx encaminha `/api`
-> ao gateway, então `http://<IP-EXTERNO>/api/v1` é o mesmo gateway da porta
-> 3000. Redes institucionais, como a da UFG, bloqueiam a saída para portas
-> não padrão. A 3000 funciona de outras redes, mas dá timeout de dentro do
-> campus.
-
-**Plano B:** numa única VM, `docker compose up -d --build` sem o override
-roda o sistema ponta a ponta (frontend na 8080).
+**Configuração pelo painel:** depois da criação, as variáveis (`FALHA_SIMULADA`,
+`JWT_EXPIRES_IN`, deadlines, URLs) são alteradas em **Cloud Run → serviço →
+Editar e implantar nova revisão → Variáveis e secrets**. Cada alteração cria uma nova
+revisão, o que leva cerca de 20 s, sem derrubar a anterior até a nova ficar pronta.
 
 ---
 
@@ -369,11 +413,12 @@ roda o sistema ponta a ponta (frontend na 8080).
 | `port is already allocated` (3000, 8080, 5432, 5433) | Container ou processo antigo segurando a porta | `docker ps` e `ss -ltnp \| grep :3000` |
 | Login correto devolve 401 | Banco sem seed, então o aluno não existe | `scripts/reset-demo.sh` |
 | Todos os tokens viraram 401 | `JWT_SECRET` mudou e o gateway foi recriado | Entre de novo |
-| Registro parado devolve **504**, e não 503 | No compose local, o container parado sai do DNS do Docker e a chamada espera a deadline. Em VMs, a porta fechada recusa a conexão: 503 | Esperado. Os dois códigos significam "serviço interno fora do ar, sem travar" |
+| Registro parado devolve **504**, e não 503 | No compose local, o container parado sai do DNS do Docker e a chamada espera a deadline. No Cloud Run, o serviço desativado responde `UNAVAILABLE` na hora: 503 | Esperado. Os dois códigos significam "serviço interno fora do ar, sem travar" |
+| Login dá 503 com o registro fora do ar | O login consulta o aluno no registro-service | Esperado. Faça o login antes de derrubar o serviço |
+| 404 do Google pelo proxy do frontend | O nginx enviou o `Host` do frontend, e o Cloud Run roteia pelo `Host` | O template usa `proxy_set_header Host $proxy_host` e `proxy_ssl_server_name on` |
+| `Permission denied` em `pnpm-workspace.yaml` no build | O pnpm grava o arquivo com permissão 600, e a imagem roda sem root | Os Dockerfiles usam `COPY --chmod=644` |
 | Frontend mostra "Falha HTTP 502/504 antes de chegar ao gateway" | O nginx não alcançou o gateway | `docker compose ps api-gateway` e `docker compose logs api-gateway` |
-| Primeiras chamadas logo após `start` dão 503 | O serviço ainda está aplicando as migrations | Aguarde alguns segundos. O canal gRPC reconecta sozinho |
-| Timeout no `IP:3000` a partir da UFG, mas a porta 80 funciona | A rede local bloqueia a saída para a porta 3000. O firewall do GCP está certo (de dentro do GCP, a 3000 responde) | Use `http://IP/api/v1`, pelo nginx |
-| Funciona local, falha entre VMs | `.env` com nome do compose em vez do IP interno, ou firewall | Teste: `timeout 5 bash -c "cat < /dev/null > /dev/tcp/<IP>/<PORTA>"; echo $?` (0 = aberta, 124 = bloqueada) |
+| Primeira requisição lenta ou 504 no Cloud Run | Cold start: nenhuma instância quente | `scripts/gcp.sh ligar` (`--min-instances 1`) e uma requisição de aquecimento |
 
 ---
 
@@ -403,17 +448,32 @@ roda o sistema ponta a ponta (frontend na 8080).
   uma origem, então não há CORS e a URL do gateway não fica embutida no build
   do Vite. O `resolver` do nginx re-resolve o nome do gateway, e um gateway
   recriado não quebra o proxy.
-- **Docker em todos os componentes**, com o build context na raiz do monorepo,
-  imagens `node:24-slim` (o Prisma precisa de OpenSSL/glibc) e
-  `nginx:1.30-alpine` para o frontend. Só o gateway e o frontend publicam
-  porta; as portas gRPC ficam na rede interna.
-- **Sem TLS** entre os serviços nem na borda, por simplicidade didática, como
-  nas aulas. Em produção seriam HTTPS na borda e mTLS entre os serviços.
+- **Dockerfiles multi-stage**, com o build context na raiz do monorepo.
+  Os estágios de build e de dependências de produção usam `node:24-slim`, e o
+  runtime é **distroless** (`gcr.io/distroless/nodejs24`): sem shell, sem
+  gerenciador de pacotes e sem root. O frontend usa `nginx-unprivileged`.
+  O CLI do Prisma (com o binário nativo do schema engine) fica numa imagem
+  separada, `--target migrate`, usada só pelos Jobs. O container que atende
+  requisições não carrega ferramentas de administração do banco.
+
+  | Imagem | T2 | Final |
+  |---|---|---|
+  | registro-service / matricula-service | 1,48 GB | ~390 MB |
+  | api-gateway | 954 MB | 290 MB |
+  | frontend | 93 MB | 90 MB |
+- **Migrations como Cloud Run Jobs**, fora da inicialização do serviço. Isso não
+  atrasa o cold start e evita que várias instâncias migrem ao mesmo tempo.
+- **TLS gerenciado pelo Cloud Run** na borda e entre os serviços (`*.run.app:443`).
+  No compose local, a comunicação continua em texto puro.
 
 ### Limitações conhecidas / próximos passos
 
 - Login sem tabela de usuários: o próximo passo é guardar o hash de senha no
   `registro_db` e criar o RPC `AutenticarAluno`.
+- As URLs dos serviços gRPC são públicas e não exigem autenticação. O próximo passo
+  é `--no-allow-unauthenticated` com o papel `roles/run.invoker` só para as service
+  accounts do gateway e do matrícula, que enviariam um ID token do Google no
+  metadata gRPC.
 - A compensação é síncrona e best-effort. Se o próprio `LiberarVaga` falhar, a
   vaga fica presa até uma correção manual, e isso é registrado no log. Uma
   fila de mensagens resolveria essa limitação, assim como a lista de espera
@@ -429,9 +489,9 @@ services/registro-service/   # turmas, vagas, pré-requisitos, alunos (Prisma �
 services/matricula-service/  # solicitação e registro de matrículas (Prisma → matricula_db)
 apps/api-gateway/            # REST: JWT, validação, tradução JSON ↔ Protobuf, erros gRPC → HTTP
 apps/frontend/               # Vue 3 + Vite, servido por nginx com proxy de /api
-scripts/                     # reset da demo, bateria curl, concorrência, consultas ao banco, grpcurl
+scripts/                     # deploy no GCP (gcp.sh), reset da demo, bateria curl, concorrência, consultas, grpcurl
 postman/                     # coleção da bateria da demo
-docs/                        # imagem da arquitetura
+docs/                        # imagem da arquitetura e relatório técnico
 docker-compose.yml           # sobe tudo localmente
 ```
 
