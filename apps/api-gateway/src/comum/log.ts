@@ -1,3 +1,3 @@
-export function log(mensagem: string): void {
-  console.log(`[gateway] ${mensagem}`);
-}
+import { criarLog } from '@academico/contratos-grpc';
+
+export const log = criarLog('gateway');

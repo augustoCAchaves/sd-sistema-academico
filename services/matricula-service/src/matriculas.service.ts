@@ -63,7 +63,7 @@ export class MatriculasService {
 
     const reserva = await this.registro.reservarVaga(base.codigo_turma, cid).catch((err: unknown) => {
       if (err instanceof RpcException && (err.getError() as { code?: unknown }).code === status.DEADLINE_EXCEEDED) {
-        log(`!! cid=${cid} ReservarVaga estourou o prazo: a vaga de ${base.codigo_turma} pode ter sido ocupada sem matricula`);
+        log(`!! cid=${cid} ReservarVaga estourou o prazo: a vaga de ${base.codigo_turma} pode ter sido ocupada sem matricula`, { cid, severidade: 'WARNING' });
       }
       throw err;
     });
@@ -117,11 +117,11 @@ export class MatriculasService {
   }
 
   private async compensar(codigoTurma: string, cid: string): Promise<void> {
-    log(`!! cid=${cid} falha ao gravar a matricula deferida: liberando a vaga de ${codigoTurma} (compensacao)`);
+    log(`!! cid=${cid} falha ao gravar a matricula deferida: liberando a vaga de ${codigoTurma} (compensacao)`, { cid, severidade: 'WARNING' });
     try {
       await this.registro.liberarVaga(codigoTurma, cid);
     } catch (err) {
-      log(`!! cid=${cid} compensacao falhou, vaga de ${codigoTurma} ficou ocupada: ${String(err)}`);
+      log(`!! cid=${cid} compensacao falhou, vaga de ${codigoTurma} ficou ocupada: ${String(err)}`, { cid, severidade: 'ERROR' });
     }
   }
 
@@ -133,7 +133,7 @@ export class MatriculasService {
     if (gravada.matricula_aluno !== pedido.matricula_aluno || gravada.codigo_turma !== pedido.codigo_turma) {
       throw erroGrpc(status.ALREADY_EXISTS, 'request_id ja utilizado por outra solicitacao');
     }
-    log(`== cid=${cid} repeticao do request_id=${pedido.request_id}: devolvendo a resposta gravada`);
+    log(`== cid=${cid} repeticao do request_id=${pedido.request_id}: devolvendo a resposta gravada`, { cid });
     return this.paraResposta(gravada);
   }
 

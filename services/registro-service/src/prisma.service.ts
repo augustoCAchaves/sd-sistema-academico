@@ -4,7 +4,7 @@ import { config } from './config';
 import { PrismaClient } from './generated/prisma/client';
 
 export function criarAdapter(): PrismaPg {
-  return new PrismaPg({ connectionString: config.databaseUrl });
+  return new PrismaPg({ connectionString: config.databaseUrl, max: config.dbPoolMax });
 }
 
 @Injectable()

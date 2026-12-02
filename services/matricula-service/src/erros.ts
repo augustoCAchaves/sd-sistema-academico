@@ -54,7 +54,7 @@ export class ErrosFilter implements ExceptionFilter {
     if (bancoIndisponivel(err)) {
       return throwError(() => ({ code: status.UNAVAILABLE, message: 'Banco de dados da matricula indisponivel' }));
     }
-    log(`ERRO inesperado: ${err instanceof Error ? err.stack : String(err)}`);
+    log(`ERRO inesperado: ${err instanceof Error ? err.stack : String(err)}`, { severidade: 'ERROR' });
     return throwError(() => ({ code: status.INTERNAL, message: 'Erro interno na matricula' }));
   }
 }

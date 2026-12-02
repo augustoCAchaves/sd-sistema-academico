@@ -22,8 +22,14 @@ const MENSAGEM_5XX: Partial<Record<HttpStatus, string>> = {
   [HttpStatus.INTERNAL_SERVER_ERROR]: 'Erro interno ao processar a requisição.',
 };
 
-// Mensagens técnicas do grpc-js (com IP e porta internos) não vão para o cliente.
-const DETALHE_TECNICO = /No connection established|Deadline exceeded|Name resolution|LB pick|Connection dropped|ECONNREFUSED/;
+// Mensagens técnicas do grpc-js (com IP e porta internos) e páginas HTML de erro do
+// Cloud Run (ex.: serviço desativado) não vão para o cliente.
+const DETALHE_TECNICO = /No connection established|Deadline exceeded|Name resolution|LB pick|Connection dropped|ECONNREFUSED|<html/i;
+
+// HTML do Cloud Run vira uma linha só no log: "503 Service Unavailable ... Service is disabled".
+function textoPuro(detalhes: string): string {
+  return detalhes.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+}
 
 interface CorpoErro {
   status: number;
@@ -66,7 +72,7 @@ export class ErrosFilter implements ExceptionFilter {
 
     if (ehErroGrpc(err)) {
       const s = GRPC_PARA_HTTP[err.code] ?? HttpStatus.INTERNAL_SERVER_ERROR;
-      log(`    gRPC <== ${status[err.code]} cid=${cid} -> HTTP ${s}: ${err.details}`);
+      log(`    gRPC <== ${status[err.code]} cid=${cid} -> HTTP ${s}: ${textoPuro(err.details)}`, { cid, severidade: 'WARNING' });
       const tecnico = s >= 500 && (DETALHE_TECNICO.test(err.details) || !err.details);
       return montar(s, tecnico ? (MENSAGEM_5XX[s] ?? MENSAGEM_5XX[500]!) : err.details);
     }
@@ -77,7 +83,7 @@ export class ErrosFilter implements ExceptionFilter {
       return montar(httpStatus, httpStatus === 413 ? 'Corpo da requisição grande demais.' : 'Requisição inválida.');
     }
 
-    log(`ERRO inesperado cid=${cid}: ${err instanceof Error ? err.stack : String(err)}`);
+    log(`ERRO inesperado cid=${cid}: ${err instanceof Error ? err.stack : String(err)}`, { cid, severidade: 'ERROR' });
     return montar(HttpStatus.INTERNAL_SERVER_ERROR, 'Erro interno no gateway.');
   }
 }

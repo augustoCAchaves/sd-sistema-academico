@@ -17,9 +17,9 @@ abstract class ClienteComDeadline<S> implements OnModuleDestroy {
   ) {}
 
   async chamar<M extends keyof S & string>(metodo: M, req: Requisicao<S[M]>, cid: string) {
-    log(`    gRPC --> ${this.nome}.${metodo} cid=${cid}`);
+    log(`    gRPC --> ${this.nome}.${metodo} cid=${cid}`, { cid });
     const resposta = await this.cliente.chamar(metodo, req, { deadlineMs: config.grpcDeadlineMs, correlationId: cid });
-    log(`    gRPC <== ${this.nome}.${metodo} cid=${cid} OK`);
+    log(`    gRPC <== ${this.nome}.${metodo} cid=${cid} OK`, { cid });
     return resposta;
   }
 

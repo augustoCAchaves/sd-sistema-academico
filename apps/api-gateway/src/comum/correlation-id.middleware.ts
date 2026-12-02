@@ -12,10 +12,13 @@ export function correlationId(req: Request, res: Response, next: NextFunction): 
   res.setHeader(CORRELATION_ID_HEADER, cid);
 
   const inicio = Date.now();
-  log(`--> ${req.method} ${req.originalUrl} cid=${cid}`);
+  log(`--> ${req.method} ${req.originalUrl} cid=${cid}`, { cid });
   res.on('close', () => {
     const abortada = res.writableFinished ? '' : ' (cliente desistiu)';
-    log(`<== ${res.statusCode} ${req.method} ${req.originalUrl} cid=${cid} ${Date.now() - inicio}ms${abortada}`);
+    log(`<== ${res.statusCode} ${req.method} ${req.originalUrl} cid=${cid} ${Date.now() - inicio}ms${abortada}`, {
+      cid,
+      severidade: res.statusCode >= 500 ? 'ERROR' : res.statusCode >= 400 ? 'WARNING' : 'INFO',
+    });
   });
   next();
 }
