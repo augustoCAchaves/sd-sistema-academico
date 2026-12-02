@@ -1,103 +1,165 @@
 #!/usr/bin/env bash
-# Deploy em 3 VMs do GCP, uma por componente. Uso: scripts/gcp.sh <comando>
-#   criar              firewall, IP externo fixo da borda e as 3 VMs
-#   subir [vm...]      envia o .env.gcp e sobe o compose de cada VM (padrão: as 3)
-#   reset              volta os bancos ao estado inicial da demo
-#   status | db        containers de cada VM | SELECTs da demo nos dois bancos
-#   logs <vm>          acompanha os logs do serviço da VM (reconecta se o container reiniciar)
-#   ssh <vm> [cmd]     abre um shell (ou roda cmd na pasta do projeto)
-#   ligar | desligar   liga/desliga as 3 VMs
-# vm: borda | registro | matricula
+# Deploy em serviços gerenciados do GCP (Cloud Run + Cloud SQL). Uso: scripts/gcp.sh <comando>
+#   setup                   APIs, Artifact Registry, service account e segredos (uma vez)
+#   build [comp...]         docker build + push das imagens para o Artifact Registry
+#   deploy [comp...]        migrations (Cloud Run Jobs) e deploy dos serviços no Cloud Run
+#   reset                   volta os bancos ao estado inicial da demo (jobs de seed/limpeza)
+#   status                  serviços, URLs e jobs
+#   logs <comp>             últimas linhas de log do serviço (Cloud Logging)
+#   cair | voltar           tira o registro-service do ar / devolve (queda real)
+#   ligar | desligar        Cloud SQL ligado + 1 instância quente | tudo em zero (sem custo de CPU)
+# comp: registro | matricula | gateway | frontend   (padrão: todos)
+#
+# Segredos e senhas vêm do .env.cloudrun (não versionado). Na criação o script
+# configura cada serviço; depois disso só troca a imagem, para não apagar o que
+# for ajustado no painel do Cloud Run.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+set -a; . ./.env.cloudrun; set +a
 
-ZONA=us-central1-a
-REGIAO=us-central1
-DIR=/opt/sd-sistema-academico
-TODAS=(registro matricula borda)
-declare -A IP=([borda]=10.128.0.10 [registro]=10.128.0.11 [matricula]=10.128.0.12)
-declare -A SERVICOS=([borda]="api-gateway frontend" [registro]=registro-service [matricula]=matricula-service)
-declare -A LOGS=([borda]=api-gateway [registro]=registro-service [matricula]=matricula-service)
+PROJETO=$GCP_PROJECT
+REGIAO=$GCP_REGION
+NUMERO=$(gcloud projects describe "$PROJETO" --format='value(projectNumber)')
+REPO=$REGIAO-docker.pkg.dev/$PROJETO/sd-academico
+CONEXAO_SQL=$PROJETO:$REGIAO:$SQL_INSTANCE
+SA=sd-academico-run@$PROJETO.iam.gserviceaccount.com
+TODOS=(registro matricula gateway frontend)
 
-vm() { echo "$1-vm"; }
-remoto() { local alvo=$1; shift; gcloud compute ssh "$(vm "$alvo")" --zone "$ZONA" --quiet --command "$*"; }
-ip_externo() { gcloud compute instances describe borda-vm --zone "$ZONA" --format='value(networkInterfaces[0].accessConfigs[0].natIP)'; }
+declare -A SERVICO=([registro]=registro-service [matricula]=matricula-service [gateway]=api-gateway [frontend]=frontend)
+declare -A DOCKERFILE=([registro]=services/registro-service/Dockerfile [matricula]=services/matricula-service/Dockerfile
+                       [gateway]=apps/api-gateway/Dockerfile [frontend]=apps/frontend/Dockerfile)
+declare -A PORTA=([registro]=50052 [matricula]=50051 [gateway]=3000 [frontend]=8080)
 
-gerar_env() {
-  [ -f .env.gcp ] && return
-  cat > .env.gcp <<EOF
-COMPOSE_FILE=docker-compose.yml:docker-compose.gcp.yml
-POSTGRES_USER=academico
-POSTGRES_PASSWORD=$(openssl rand -hex 16)
-JWT_SECRET=$(openssl rand -hex 32)
-APP_PASSWORD=sd2026
-REGISTRO_GRPC_URL=${IP[registro]}:50052
-MATRICULA_GRPC_URL=${IP[matricula]}:50051
-EOF
-  echo ".env.gcp gerado"
+# URL determinística do Cloud Run: https://<serviço>-<número do projeto>.<região>.run.app
+host() { echo "${SERVICO[$1]}-$NUMERO.$REGIAO.run.app"; }
+imagem() { echo "$REPO/$1:latest"; }
+
+segredo() {  # cria o segredo ou adiciona uma nova versão
+  if gcloud secrets describe "$1" >/dev/null 2>&1; then
+    printf '%s' "$2" | gcloud secrets versions add "$1" --data-file=- >/dev/null
+  else
+    printf '%s' "$2" | gcloud secrets create "$1" --replication-policy=automatic --data-file=- >/dev/null
+  fi
+  echo "segredo $1 ok"
 }
 
-criar() {
-  gcloud compute firewall-rules create t2-borda-web --network default --direction INGRESS \
-    --allow tcp:80,tcp:3000 --source-ranges 0.0.0.0/0 --target-tags t2-borda
-  gcloud compute firewall-rules create t2-grpc-interno --network default --direction INGRESS \
-    --allow tcp:50051,tcp:50052 --source-ranges 10.128.0.0/20 --target-tags t2-servico
-  gcloud compute addresses create t2-borda-ip --region "$REGIAO"
+setup() {
+  gcloud services enable run.googleapis.com artifactregistry.googleapis.com sqladmin.googleapis.com \
+    secretmanager.googleapis.com
+  gcloud artifacts repositories describe sd-academico --location "$REGIAO" >/dev/null 2>&1 \
+    || gcloud artifacts repositories create sd-academico --repository-format docker --location "$REGIAO"
+  gcloud auth configure-docker "$REGIAO-docker.pkg.dev" --quiet
 
-  for alvo in "${TODAS[@]}"; do
-    local extra=(--tags t2-servico)
-    [ "$alvo" = borda ] && extra=(--tags t2-borda --address t2-borda-ip)
-    gcloud compute instances create "$(vm "$alvo")" --zone "$ZONA" --machine-type e2-medium \
-      --image-family debian-12 --image-project debian-cloud --boot-disk-size 20GB \
-      --private-network-ip "${IP[$alvo]}" "${extra[@]}" \
-      --metadata-from-file startup-script=scripts/gcp-startup.sh
+  # Conta própria dos serviços, só com o necessário (a padrão do Compute Engine é Editor do projeto).
+  gcloud iam service-accounts describe "$SA" >/dev/null 2>&1 \
+    || gcloud iam service-accounts create sd-academico-run --display-name "Cloud Run - sistema academico"
+  for papel in roles/cloudsql.client roles/secretmanager.secretAccessor; do
+    # Conta recém-criada demora alguns segundos para ser visível no IAM.
+    for _ in 1 2 3 4 5 6; do
+      gcloud projects add-iam-policy-binding "$PROJETO" --member "serviceAccount:$SA" --role "$papel" \
+        --condition None >/dev/null 2>&1 && break
+      sleep 5
+    done
+    echo "papel $papel ok"
+  done
+
+  local socket="host=/cloudsql/$CONEXAO_SQL"
+  segredo registro-database-url "postgresql://registro_app:$REGISTRO_DB_PASSWORD@localhost/registro_db?$socket"
+  segredo matricula-database-url "postgresql://matricula_app:$MATRICULA_DB_PASSWORD@localhost/matricula_db?$socket"
+  segredo jwt-secret "$JWT_SECRET"
+  segredo app-password "$APP_PASSWORD"
+}
+
+build() {
+  local comps=("$@"); [ ${#comps[@]} -eq 0 ] && comps=("${TODOS[@]}")
+  for c in "${comps[@]}"; do
+    docker build -f "${DOCKERFILE[$c]}" -t "$(imagem "${SERVICO[$c]}")" .
+    docker push "$(imagem "${SERVICO[$c]}")"
+    if [ "$c" = registro ] || [ "$c" = matricula ]; then
+      docker build -f "${DOCKERFILE[$c]}" --target migrate -t "$(imagem "${SERVICO[$c]}-migrate")" .
+      docker push "$(imagem "${SERVICO[$c]}-migrate")"
+    fi
   done
 }
 
-esperar() {
-  printf 'aguardando %s ficar pronta' "$(vm "$1")"
-  for _ in $(seq 60); do
-    remoto "$1" "test -f /var/lib/sd-pronto" 2>/dev/null && { echo ' ok'; return; }
-    printf .; sleep 5
-  done
-  echo ' timeout'; exit 1
+job() {  # job <nome> <comp> [comando...]: cria/atualiza um Cloud Run Job com a imagem de migrate
+  local nome=$1 c=$2; shift 2
+  local args=(--image "$(imagem "${SERVICO[$c]}-migrate")" --region "$REGIAO" --service-account "$SA"
+              --set-cloudsql-instances "$CONEXAO_SQL" --set-secrets "DATABASE_URL=$c-database-url:latest"
+              --max-retries 0 --task-timeout 300s)
+  [ $# -gt 0 ] && args+=(--command "$1" --args "$(IFS=,; echo "${*:2}")")
+  if gcloud run jobs describe "$nome" --region "$REGIAO" >/dev/null 2>&1; then
+    gcloud run jobs update "$nome" "${args[@]}" --quiet >/dev/null
+  else
+    gcloud run jobs create "$nome" "${args[@]}" --quiet >/dev/null
+  fi
+  echo "job $nome ok"
 }
 
-subir() {
-  gerar_env
-  local alvos=("$@")
-  [ ${#alvos[@]} -eq 0 ] && alvos=("${TODAS[@]}")
-  for alvo in "${alvos[@]}"; do
-    esperar "$alvo"
-    gcloud compute scp .env.gcp "$(vm "$alvo"):/tmp/.env" --zone "$ZONA" --quiet
-    remoto "$alvo" "sudo mv /tmp/.env $DIR/.env && cd $DIR && sudo git pull -q --ff-only && sudo docker compose up -d --build ${SERVICOS[$alvo]}"
+config_inicial() {  # flags usadas só na CRIAÇÃO do serviço
+  local c=$1
+  local comum=(--service-account "$SA" --cpu 1 --memory 512Mi --min-instances 1 --max-instances 2 --cpu-boost
+               --allow-unauthenticated)
+  case $c in
+    registro)
+      echo "${comum[@]}" --use-http2 --add-cloudsql-instances "$CONEXAO_SQL" \
+        --set-secrets DATABASE_URL=registro-database-url:latest \
+        --set-env-vars "LOG_FORMAT=json,DB_POOL_MAX=5,FALHA_SIMULADA=off" ;;
+    matricula)
+      echo "${comum[@]}" --use-http2 --add-cloudsql-instances "$CONEXAO_SQL" \
+        --set-secrets DATABASE_URL=matricula-database-url:latest \
+        --set-env-vars "LOG_FORMAT=json,DB_POOL_MAX=5,REGISTRO_GRPC_URL=$(host registro):443,REGISTRO_DEADLINE_MS=2000" ;;
+    gateway)
+      echo "${comum[@]}" --set-secrets JWT_SECRET=jwt-secret:latest,APP_PASSWORD=app-password:latest \
+        --set-env-vars "LOG_FORMAT=json,REGISTRO_GRPC_URL=$(host registro):443,MATRICULA_GRPC_URL=$(host matricula):443,GRPC_DEADLINE_MS=8000" ;;
+    frontend)
+      echo "${comum[@]}" --set-env-vars "GATEWAY_URL=https://$(host gateway)" ;;
+  esac
+}
+
+deploy() {
+  local comps=("$@"); [ ${#comps[@]} -eq 0 ] && comps=("${TODOS[@]}")
+  for c in "${comps[@]}"; do
+    if [ "$c" = registro ] || [ "$c" = matricula ]; then
+      job "$c-migrate" "$c"
+      gcloud run jobs execute "$c-migrate" --region "$REGIAO" --wait
+    fi
+    local nome=${SERVICO[$c]}
+    if gcloud run services describe "$nome" --region "$REGIAO" >/dev/null 2>&1; then
+      gcloud run deploy "$nome" --image "$(imagem "$nome")" --region "$REGIAO" --quiet
+    else
+      # shellcheck disable=SC2046
+      gcloud run deploy "$nome" --image "$(imagem "$nome")" --region "$REGIAO" --port "${PORTA[$c]}" \
+        $(config_inicial "$c") --quiet
+    fi
   done
-  echo "Frontend: http://$(ip_externo)   Gateway: http://$(ip_externo):3000"
+  status
+}
+
+status() {
+  gcloud run services list --region "$REGIAO" --format 'table(metadata.name,status.url,status.latestReadyRevisionName)'
+  gcloud run jobs list --region "$REGIAO" --format 'table(metadata.name,status.latestCreatedExecution.name,status.latestCreatedExecution.completionTimestamp)'
+  echo; echo "Frontend: https://$(host frontend)"
 }
 
 case "${1:-}" in
-  criar) criar ;;
-  subir) shift; subir "$@" ;;
+  setup) setup ;;
+  build) shift; build "$@" ;;
+  deploy) shift; deploy "$@" ;;
   reset)
-    remoto matricula "cd $DIR && sudo docker compose exec -T matricula-service node dist/limpar.js"
-    remoto registro "cd $DIR && sudo docker compose exec -T registro-service node dist/seed.js" ;;
-  status)
-    for alvo in "${TODAS[@]}"; do
-      printf '\n\033[1m== %s (%s)\033[0m\n' "$(vm "$alvo")" "${IP[$alvo]}"
-      remoto "$alvo" "cd $DIR && sudo docker compose ps --format 'table {{.Service}}\t{{.Status}}\t{{.Ports}}'"
-    done
-    echo; echo "Frontend: http://$(ip_externo)   Gateway: http://$(ip_externo):3000" ;;
-  db)
-    remoto registro "cd $DIR && sudo scripts/db.sh registro"
-    remoto matricula "cd $DIR && sudo scripts/db.sh matricula" ;;
-  logs)
-    gcloud compute ssh "$(vm "$2")" --zone "$ZONA" --quiet --ssh-flag=-t \
-      --command "cd $DIR && sudo docker compose logs -f --no-log-prefix --tail 5 ${LOGS[$2]}; while sleep 1; do sudo docker compose logs -f --no-log-prefix --tail 0 ${LOGS[$2]}; done" ;;
-  ssh)
-    alvo=$2; shift 2
-    if [ $# -gt 0 ]; then remoto "$alvo" "cd $DIR && $*"
-    else gcloud compute ssh "$(vm "$alvo")" --zone "$ZONA"; fi ;;
-  ligar) gcloud compute instances start registro-vm matricula-vm borda-vm --zone "$ZONA" ;;
-  desligar) gcloud compute instances stop borda-vm matricula-vm registro-vm --zone "$ZONA" ;;
-  *) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+    job matricula-limpar matricula node dist/limpar.js
+    job registro-seed registro node dist/seed.js
+    gcloud run jobs execute matricula-limpar --region "$REGIAO" --wait
+    gcloud run jobs execute registro-seed --region "$REGIAO" --wait ;;
+  status) status ;;
+  logs) gcloud run services logs read "${SERVICO[$2]}" --region "$REGIAO" --limit "${3:-30}" ;;
+  cair) gcloud run services update registro-service --region "$REGIAO" --scaling 0 ;;
+  voltar) gcloud run services update registro-service --region "$REGIAO" --scaling auto ;;
+  ligar)
+    gcloud sql instances patch "$SQL_INSTANCE" --activation-policy ALWAYS --quiet
+    for c in "${TODOS[@]}"; do gcloud run services update "${SERVICO[$c]}" --region "$REGIAO" --min-instances 1 --quiet; done ;;
+  desligar)
+    for c in "${TODOS[@]}"; do gcloud run services update "${SERVICO[$c]}" --region "$REGIAO" --min-instances 0 --quiet; done
+    gcloud sql instances patch "$SQL_INSTANCE" --activation-policy NEVER --quiet ;;
+  *) sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac

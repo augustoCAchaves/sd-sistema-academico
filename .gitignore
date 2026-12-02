@@ -9,5 +9,8 @@ dist/
 # Arquivos de apoio local (nao versionados)
 CLAUDE.md
 docs/PLANO.md
+docs/PLANO-FINAL.md
+docs/REVISAO-PLANO.md
 docs/estudo/
 .env.gcp
+.env.cloudrun
