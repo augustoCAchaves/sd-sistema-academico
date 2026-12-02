@@ -4,272 +4,242 @@
 <meta charset="utf-8">
 <title>Relatório Técnico · Sistema Acadêmico Distribuído</title>
 <style>
-  @page { size: A4; margin: 14mm 15mm 14mm 15mm; }
-  @page :first { margin-top: 0; }
-  :root {
-    --azul: #0b3a66; --azul2: #0072b9; --ciano: #e6f2fa; --tinta: #0f172a; --suave: #475569;
-    --linha: #d7e1ea; --fundo: #f4f7fa; --verde: #15803d; --ambar: #b45309; --vermelho: #b91c1c; --roxo: #6d28d9;
-  }
+  @page { size: A4; margin: 18mm 18mm 16mm 18mm; }
   * { box-sizing: border-box; }
-  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  body { font-family: "DejaVu Sans", "Noto Sans", Arial, sans-serif; font-size: 9.3pt; line-height: 1.42; color: var(--tinta); margin: 0; }
+  body { font-family: "Liberation Serif", "Times New Roman", serif; font-size: 10.6pt; line-height: 1.38; color: #111; margin: 0; }
 
-  /* ---------- Capa ---------- */
-  .capa { margin: 0 -15mm 0; padding: 8mm 15mm 5mm; color: #fff;
-          background: linear-gradient(120deg, var(--azul) 0%, #0d4f8a 55%, var(--azul2) 100%); }
-  .capa .topo { display: flex; align-items: center; justify-content: space-between; }
-  .capa .marcas { display: flex; align-items: center; gap: 14px; }
-  .capa .marcas img.ufg { height: 46px; }
-  .capa .marcas .sep { width: 1px; height: 42px; background: rgba(255,255,255,.55); }
-  .capa .marcas img.inf { height: 48px; filter: invert(1); }
-  .capa .disc { text-align: right; font-size: 8.6pt; line-height: 1.5; opacity: .95; }
-  .capa .disc b { font-size: 9.6pt; letter-spacing: .3px; }
-  .capa .tipo { margin-top: 5mm; font-size: 8.6pt; letter-spacing: 2.2px; text-transform: uppercase; opacity: .85; }
-  .capa h1 { font-size: 22pt; line-height: 1.15; margin: 2px 0 4px; }
-  .capa .linha-fina { font-size: 10.4pt; opacity: .95; }
-  .capa .meta { display: grid; grid-template-columns: 1.15fr 1fr 1.35fr; gap: 10px; margin-top: 4mm;
-                border-top: 1px solid rgba(255,255,255,.35); padding-top: 3.5mm; font-size: 8.2pt; }
-  .capa .meta span { display: block; text-transform: uppercase; letter-spacing: 1px; font-size: 7pt; opacity: .75; }
-  .capa .meta a { color: #fff; }
+  /* Cabeçalho */
+  .instituicao { display: flex; align-items: center; gap: 12px; padding-bottom: 7px; border-bottom: 1px solid #111; }
+  .instituicao img.ufg { height: 34px; }
+  .instituicao img.inf { height: 36px; }
+  .instituicao .txt { margin-left: auto; text-align: right; font-family: "Liberation Sans", Arial, sans-serif; font-size: 8.4pt; line-height: 1.35; }
+  .titulo { text-align: center; margin: 14px 0 12px; }
+  .titulo h1 { font-family: "Liberation Sans", Arial, sans-serif; font-size: 16pt; margin: 0 0 4px; }
+  .titulo .sub { font-size: 11pt; font-style: italic; margin-bottom: 8px; }
+  .titulo .autores { font-size: 10.6pt; }
+  .titulo .data { font-size: 9.6pt; margin-top: 2px; }
+  .resumo { margin: 0 0 6px; padding: 7px 0; border-top: 1px solid #999; border-bottom: 1px solid #999; font-size: 9.8pt; text-align: justify; }
 
-  /* ---------- Destaques ---------- */
-  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 4mm 0 1mm; }
-  .kpi { background: var(--fundo); border: 1px solid var(--linha); border-top: 3px solid var(--azul2); border-radius: 6px; padding: 6px 9px; }
-  .kpi .n { font-size: 15pt; font-weight: bold; color: var(--azul); line-height: 1.1; }
-  .kpi .t { font-size: 7.9pt; color: var(--suave); line-height: 1.3; }
+  /* Títulos */
+  h2 { font-family: "Liberation Sans", Arial, sans-serif; font-size: 12pt; margin: 14px 0 5px; break-after: avoid; }
+  h3 { font-family: "Liberation Sans", Arial, sans-serif; font-size: 10.6pt; margin: 9px 0 4px; break-after: avoid; }
 
-  /* ---------- Texto ---------- */
-  h2 { display: flex; align-items: center; gap: 8px; font-size: 12.4pt; color: var(--azul); margin: 13px 0 6px;
-       padding-bottom: 3px; border-bottom: 2px solid var(--ciano); break-after: avoid; }
-  h2 .num { display: inline-flex; align-items: center; justify-content: center; width: 21px; height: 21px; border-radius: 50%;
-            background: var(--azul2); color: #fff; font-size: 9.6pt; flex: none; }
-  h3 { font-size: 9.9pt; color: var(--azul); margin: 8px 0 3px; break-after: avoid; }
   p { margin: 0 0 6px; text-align: justify; }
-  ul { margin: 0 0 6px; padding-left: 15px; }
-  li { margin: 1.5px 0; }
-  li::marker { color: var(--azul2); }
-  code { font-family: "DejaVu Sans Mono", monospace; font-size: 7.9pt; background: #eef3f8; color: #0b3a66; padding: 0 2px; border-radius: 2px; }
-  a { color: var(--azul2); text-decoration: none; }
+  ul { margin: 0 0 6px; padding-left: 18px; }
+  li { margin: 1px 0; text-align: justify; }
+  a { color: #111; text-decoration: none; }
+  code { font-family: "Liberation Mono", monospace; font-size: 8.8pt; }
 
-  table { width: 100%; border-collapse: separate; border-spacing: 0; margin: 4px 0 8px; font-size: 8.4pt; break-inside: avoid;
-          border: 1px solid var(--linha); border-radius: 6px; overflow: hidden; }
-  th { background: var(--azul); color: #fff; font-weight: bold; text-align: left; padding: 4px 6px; }
-  td { padding: 3.5px 6px; vertical-align: top; border-top: 1px solid var(--linha); }
-  tr:nth-child(even) td { background: #f8fafc; }
-  td.k { font-weight: bold; color: var(--azul); white-space: nowrap; }
+  /* Tabelas no estilo de artigo: só linhas horizontais */
+  .legenda { font-family: "Liberation Sans", Arial, sans-serif; font-size: 8.8pt; margin: 8px 0 3px; break-after: avoid; }
+  table { width: 100%; border-collapse: collapse; margin: 0 0 9px; font-size: 9.4pt; break-inside: avoid;
+          border-top: 1.4px solid #111; border-bottom: 1.4px solid #111; }
+  th { text-align: left; font-weight: bold; padding: 3px 6px; border-bottom: 0.8px solid #111; }
+  td { text-align: left; padding: 2.5px 6px; vertical-align: top; }
+  td code { font-size: 8.4pt; }
 
-  figure { margin: 4px 0 8px; break-inside: avoid; text-align: center; }
-  figure img { width: 100%; border: 1px solid var(--linha); border-radius: 6px; }
-  figcaption { font-size: 7.9pt; color: var(--suave); margin-top: 3px; font-style: italic; }
+  figure { margin: 6px 0 10px; break-inside: avoid; text-align: center; }
+  figure img { width: 100%; }
+  figcaption { font-family: "Liberation Sans", Arial, sans-serif; font-size: 8.8pt; margin-top: 3px; }
 
-  .duas { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-  .duas p { text-align: left; }
-  .caixa { background: var(--ciano); border-left: 4px solid var(--azul2); border-radius: 0 6px 6px 0; padding: 6px 10px; margin: 6px 0 8px; break-inside: avoid; }
-  .caixa p:last-child { margin-bottom: 0; }
-  .caixa.alerta { background: #fff7ed; border-left-color: #ea580c; }
-
-  .terminal { background: #0f172a; color: #cbd5e1; border-radius: 6px; padding: 7px 9px; margin: 5px 0 4px; break-inside: avoid;
-              font-family: "DejaVu Sans Mono", monospace; font-size: 6.9pt; line-height: 1.5; white-space: pre; overflow: hidden; }
-  .terminal .h { color: #64748b; }
-  .terminal .w { color: #fbbf24; font-weight: bold; }
-  .terminal .ok { color: #4ade80; }
-  .terminal .g { color: #93c5fd; }
-  .terminal .m { color: #c4b5fd; }
-  .terminal .r { color: #fda4af; }
-  .terminal .t { color: #f8fafc; font-weight: bold; }
-
-  .tag { display: inline-block; font-size: 7.3pt; font-weight: bold; padding: 0 5px; border-radius: 9px; }
-  .tag.ok { background: #dcfce7; color: var(--verde); }
-  .tag.err { background: #fee2e2; color: var(--vermelho); }
-  .tag.warn { background: #fef3c7; color: var(--ambar); }
-  .nota { font-size: 8.3pt; color: var(--suave); }
+  pre { font-family: "Liberation Mono", monospace; font-size: 6.8pt; line-height: 1.35; background: #f3f3f3; border: 0.6px solid #bbb;
+        padding: 6px 8px; margin: 0 0 9px; white-space: pre; overflow: hidden; break-inside: avoid; }
 </style>
 </head>
 <body>
 
-<section class="capa">
-  <div class="topo">
-    <div class="marcas">
-      <img class="ufg" src="img/ufg-branco.svg" alt="UFG">
-      <div class="sep"></div>
-      <img class="inf" src="img/inf.png" alt="Instituto de Informática">
-    </div>
-    <div class="disc"><b>SISTEMAS DISTRIBUÍDOS</b><br>Instituto de Informática · UFG<br>2026/2</div>
-  </div>
-  <div class="tipo">Relatório técnico · Trabalho Final</div>
-  <h1>Sistema Acadêmico Distribuído em Nuvem</h1>
-  <div class="linha-fina">Matrícula com disputa por vagas: frontend, API Gateway e microsserviços gRPC em serviços gerenciados do Google Cloud</div>
-  <div class="meta">
-    <div><span>Autores</span>Augusto César Arantes Chaves<br>Bruno Bezerra Carvalho</div>
-    <div><span>Data</span>02 de dezembro de 2026</div>
-    <div><span>Código-fonte</span><a href="https://github.com/augustoCAchaves/sd-sistema-academico">github.com/augustoCAchaves/sd-sistema-academico</a></div>
-  </div>
-</section>
-
-<div class="kpis">
-  <div class="kpi"><div class="n">0 VMs</div><div class="t">Compute Engine vazio: tudo em Cloud Run e Cloud SQL</div></div>
-  <div class="kpi"><div class="n">−74%</div><div class="t">imagem dos serviços: de 1,48 GB para ~390 MB</div></div>
-  <div class="kpi"><div class="n">2ª tentativa</div><div class="t">falha transitória resolvida por retry, invisível ao usuário</div></div>
-  <div class="kpi"><div class="n">503 em 0,8 s</div><div class="t">serviço fora do ar, sem travar, e o resto do sistema segue de pé</div></div>
+<div class="instituicao">
+  <img class="ufg" src="img/ufg.svg" alt="UFG">
+  <img class="inf" src="img/inf.png" alt="Instituto de Informática">
+  <div class="txt">Universidade Federal de Goiás · Instituto de Informática<br>Sistemas Distribuídos · 2026/2<br>Trabalho Final</div>
 </div>
 
-<h2><span class="num">1</span>Tema de negócio e motivação</h2>
-<p>O domínio é o <b>dia de matrícula</b> de uma universidade: muitos alunos disputam as mesmas vagas ao mesmo tempo.
-O aluno escolhe uma turma, e o sistema verifica os pré-requisitos no histórico dele, reserva a vaga e grava o
-resultado (deferido ou indeferido, com o motivo). O tema concentra problemas reais de sistemas distribuídos:</p>
+<div class="titulo">
+  <h1>Sistema Acadêmico Distribuído em Nuvem</h1>
+  <div class="sub">Relatório técnico: migração para serviços gerenciados do Google Cloud</div>
+  <div class="autores">Augusto César Arantes Chaves · Bruno Bezerra Carvalho</div>
+  <div class="data">Goiânia, 2 de dezembro de 2026 · <a href="https://github.com/augustoCAchaves/sd-sistema-academico">github.com/augustoCAchaves/sd-sistema-academico</a></div>
+</div>
+
+<div class="resumo"><b>Resumo.</b> Este relatório descreve a versão final de um sistema de matrícula com disputa por vagas,
+composto por um frontend web, um API Gateway REST e dois microsserviços gRPC com banco de dados PostgreSQL. Em relação à entrega
+anterior, que usava uma máquina virtual por componente, o sistema passou a rodar inteiramente em serviços gerenciados do Google
+Cloud: Cloud Run para os quatro componentes, Cloud SQL para o banco, Artifact Registry para as imagens e Secret Manager para os
+segredos. Foram otimizadas as imagens Docker, de 1,48 GB para cerca de 390 MB, e implementada uma estratégia de tolerância a
+falhas baseada em retry automático restrito a operações idempotentes, prazos em todas as chamadas e tratamento da queda de um
+microsserviço. A estratégia foi validada no próprio ambiente de nuvem.</div>
+
+<h2>1 Tema de negócio e motivação</h2>
+<p>O domínio é o <b>dia de matrícula</b> de uma universidade, em que muitos alunos disputam as mesmas vagas ao mesmo tempo.
+O aluno escolhe uma turma, e o sistema verifica os pré-requisitos no histórico dele, reserva a vaga e grava o resultado
+(deferido ou indeferido, com o motivo). O tema foi mantido desde o primeiro trabalho porque reúne problemas típicos de
+sistemas distribuídos:</p>
 <ul>
   <li><b>concorrência pela última vaga</b>, que exige reserva atômica;</li>
-  <li><b>clique duplo e repetições</b>, que exigem idempotência;</li>
-  <li>uma operação que atravessa dois serviços com bancos distintos, e por isso exige <b>compensação</b> em falha parcial;</li>
-  <li><b>dependência entre serviços</b>, que exige prazos e tratamento de queda.</li>
+  <li><b>pedidos repetidos</b> (clique duplo, nova tentativa), que exigem idempotência;</li>
+  <li>uma operação que atravessa <b>dois serviços com bancos distintos</b>, que exige compensação em caso de falha parcial;</li>
+  <li><b>dependência entre serviços</b>, que exige prazos e tratamento de indisponibilidade.</li>
 </ul>
-<p>O projeto evoluiu em três entregas. No <b>T1</b> eram dois microsserviços gRPC em Java com dados em memória. O <b>T2</b>
-trouxe o frontend web, o API Gateway REST com JWT, o PostgreSQL real e o Docker, com um componente por VM no Compute
-Engine. Nesta <b>entrega final</b>, o sistema sai das VMs: as imagens são publicadas no Artifact Registry e executadas em
-<b>serviços gerenciados</b>, e o fluxo passa a ter <b>tolerância a falhas</b> demonstrável. As quatro VMs do projeto
-(incluindo a das primeiras aulas), o IP reservado e as regras de firewall do T2 foram excluídos.</p>
+<p>O projeto evoluiu em três entregas:</p>
+<ul>
+  <li><b>T1:</b> dois microsserviços gRPC em Java, com dados em memória;</li>
+  <li><b>T2:</b> frontend web, API Gateway com JWT, PostgreSQL e Docker, com um componente por VM no Compute Engine;</li>
+  <li><b>Final:</b> as imagens passam a ser publicadas no Artifact Registry e executadas em serviços gerenciados. As quatro VMs do
+  projeto, incluindo a das primeiras aulas, o IP reservado e as regras de firewall do T2 foram excluídos.</li>
+</ul>
 
-<h2><span class="num">2</span>Arquitetura</h2>
+<h2>2 Arquitetura</h2>
+<p>A Figura 1 mostra a arquitetura implantada. O navegador acessa somente o <b>frontend</b>, cujo nginx encaminha as rotas
+<code>/api</code> ao gateway, na mesma origem e portanto sem CORS. O <b>api-gateway</b> é o ponto único de entrada da API:</p>
+<ul>
+  <li>autentica o JWT, respondendo 401 quando ele falta ou é inválido;</li>
+  <li>valida o JSON, respondendo 400 quando o corpo é inválido;</li>
+  <li>traduz JSON para Protobuf e chama os microsserviços por gRPC.</li>
+</ul>
+<p>O <b>matricula-service</b> decide e grava as matrículas. Para isso, consulta o <b>registro-service</b>, responsável por turmas,
+vagas, pré-requisitos e alunos, a fim de verificar os pré-requisitos e reservar a vaga. Cada serviço tem o próprio banco, e
+nenhum acessa as tabelas do outro.</p>
 <figure>
-  <img src="../arquitetura.svg" alt="Diagrama da arquitetura" style="width:93%">
-  <figcaption>Figura 1. Arquitetura implantada no GCP: quatro serviços no Cloud Run, banco no Cloud SQL e serviços de apoio gerenciados.</figcaption>
+  <img src="../arquitetura.svg" alt="Diagrama da arquitetura">
+  <figcaption>Figura 1 – Arquitetura no Google Cloud: componentes no Cloud Run, banco no Cloud SQL e serviços de apoio gerenciados.</figcaption>
 </figure>
-<p>O navegador fala <b>somente com o frontend</b>, cujo nginx encaminha <code>/api</code> ao gateway (mesma origem, sem
-CORS). O <b>api-gateway</b> é o ponto único de entrada da API: autentica o JWT (401), valida o JSON (400), traduz
-JSON ↔ Protobuf e chama os microsserviços por <b>gRPC</b>. O <b>matricula-service</b> decide e grava as matrículas, e
-consulta o <b>registro-service</b> (turmas, vagas, pré-requisitos e alunos) para verificar pré-requisitos e reservar a
-vaga. Cada serviço tem o <b>próprio banco</b>, e nenhum lê as tabelas do outro. Os contratos <code>.proto</code> evoluem
-desde o T1 só com acréscimos, sem reaproveitar números de campo.</p>
 
-<h2><span class="num">3</span>Tecnologias e frameworks</h2>
+<h2>3 Tecnologias e frameworks</h2>
+<div class="legenda">Tabela 1 – Tecnologias por camada.</div>
 <table>
-  <tr><th style="width:15%">Camada</th><th style="width:38%">Tecnologia</th><th>Papel</th></tr>
-  <tr><td class="k">Frontend</td><td>Vue 3 + Vite + TypeScript, servido por nginx</td><td>Login, turmas com pré-requisitos, solicitação de matrícula, minhas matrículas e histórico</td></tr>
-  <tr><td class="k">API Gateway</td><td>NestJS 12 (Express), <code>@nestjs/jwt</code>, <code>class-validator</code></td><td>Guard JWT, ValidationPipe, ExceptionFilter global gRPC → HTTP, correlation id</td></tr>
-  <tr><td class="k">Microsserviços</td><td>NestJS 12 com transporte gRPC (<code>@grpc/grpc-js</code>, <code>@grpc/proto-loader</code>)</td><td>registro-service e matricula-service, com contratos Protobuf compartilhados</td></tr>
-  <tr><td class="k">Dados</td><td>PostgreSQL 17 no <b>Cloud SQL</b>; Prisma 7 + <code>@prisma/adapter-pg</code></td><td>Schema, migrations versionadas e client tipado; CHECK de vagas e índice único parcial em SQL</td></tr>
-  <tr><td class="k">Contêineres</td><td>Docker multi-stage com runtime distroless; Docker Compose local</td><td>Uma imagem por componente; o mesmo código roda local e na nuvem</td></tr>
-  <tr><td class="k">Nuvem (GCP)</td><td>Cloud Run e Jobs, Cloud SQL, Artifact Registry, Secret Manager, Cloud Logging, IAM</td><td>Execução, migrations, banco, imagens, segredos, logs e permissões, todos gerenciados</td></tr>
+  <tr><th style="width:16%">Camada</th><th style="width:40%">Tecnologia</th><th>Papel</th></tr>
+  <tr><td>Frontend</td><td>Vue 3, Vite e TypeScript, servido por nginx</td><td>Login, turmas, solicitação de matrícula, matrículas e histórico do aluno</td></tr>
+  <tr><td>API Gateway</td><td>NestJS 12, <code>@nestjs/jwt</code>, <code>class-validator</code></td><td>Autenticação, validação, tradução JSON ↔ Protobuf e mapeamento de erros gRPC → HTTP</td></tr>
+  <tr><td>Microsserviços</td><td>NestJS 12 com transporte gRPC (<code>@grpc/grpc-js</code>)</td><td>registro-service e matricula-service, com contratos <code>.proto</code> compartilhados</td></tr>
+  <tr><td>Banco de dados</td><td>PostgreSQL 17 no Cloud SQL; Prisma 7</td><td>Persistência, migrations versionadas e acesso tipado</td></tr>
+  <tr><td>Contêineres</td><td>Docker (multi-stage) e Docker Compose</td><td>Uma imagem por componente; execução local idêntica à da nuvem</td></tr>
+  <tr><td>Nuvem</td><td>Cloud Run, Cloud SQL, Artifact Registry, Secret Manager, Cloud Logging, IAM</td><td>Execução, banco, imagens, segredos, logs e permissões</td></tr>
 </table>
 
-<h2><span class="num">4</span>Containerização e implantação gerenciada</h2>
-<div class="duas">
-<div>
-<h3>Dockerfiles multi-stage</h3>
-<p>Cada componente tem o próprio Dockerfile, com o build context na raiz do monorepo e quatro estágios:</p>
+<h2>4 Containerização e implantação</h2>
+
+<h3>4.1 Dockerfiles</h3>
+<p>Cada componente tem um Dockerfile <i>multi-stage</i>. O estágio de build contém compilador e dependências de
+desenvolvimento, e a imagem final recebe apenas o resultado. São quatro estágios:</p>
 <ul>
-  <li><b>base</b>: só os manifestos e o lockfile, para o cache de camadas não reinstalar dependências a cada mudança de código;</li>
-  <li><b>build</b>: todas as dependências e a compilação do TypeScript;</li>
-  <li><b>prod-deps</b>: só as dependências de produção, nas versões do lockfile;</li>
-  <li><b>runtime</b>: <code>distroless/nodejs24</code>, sem shell, sem gerenciador de pacotes e sem root.</li>
+  <li><b>base:</b> recebe só os manifestos e o lockfile, para que o cache de camadas não reinstale dependências a cada mudança de código;</li>
+  <li><b>build:</b> instala todas as dependências e compila o TypeScript;</li>
+  <li><b>prod-deps:</b> instala apenas as dependências de produção;</li>
+  <li><b>runtime:</b> imagem <i>distroless</i> com o Node.js, sem shell, sem gerenciador de pacotes e executada sem privilégio de root.</li>
 </ul>
-<p>O CLI do Prisma, com o binário nativo de migrations, fica num alvo separado (<code>--target migrate</code>),
-executado como <b>Cloud Run Job</b>. O container que atende requisições não carrega ferramentas de administração do
-banco, e as migrations não atrasam o cold start. O <code>.dockerignore</code> bloqueia qualquer <code>.env*</code>.</p>
+<p>As migrations do banco usam um alvo separado (<code>--target migrate</code>), executado como Cloud Run Job. Assim, o
+container que atende requisições não carrega ferramentas de administração do banco. O <code>.dockerignore</code> impede que
+arquivos de ambiente com segredos entrem nas imagens. A Tabela 2 compara os tamanhos.</p>
+<div class="legenda">Tabela 2 – Tamanho das imagens.</div>
 <table>
-  <tr><th>Imagem</th><th>T2</th><th>Final</th></tr>
-  <tr><td class="k">registro / matricula</td><td>1,48 GB</td><td><b>~390 MB</b> <span class="tag ok">−74%</span></td></tr>
-  <tr><td class="k">api-gateway</td><td>954 MB</td><td><b>290 MB</b> <span class="tag ok">−70%</span></td></tr>
-  <tr><td class="k">frontend</td><td>93 MB</td><td><b>90 MB</b>, nginx sem root</td></tr>
+  <tr><th>Imagem</th><th>T2 (estágio único)</th><th>Final (multi-stage)</th><th>Redução</th></tr>
+  <tr><td>registro-service / matricula-service</td><td>1,48 GB</td><td>~390 MB</td><td>74%</td></tr>
+  <tr><td>api-gateway</td><td>954 MB</td><td>290 MB</td><td>70%</td></tr>
+  <tr><td>frontend (nginx sem root)</td><td>93 MB</td><td>90 MB</td><td>3%</td></tr>
 </table>
-</div>
-<div>
-<h3>Serviços gerenciados</h3>
+
+<h3>4.2 Serviços gerenciados</h3>
+<div class="legenda">Tabela 3 – Serviços do Google Cloud utilizados (região us-central1).</div>
+<table>
+  <tr><th style="width:21%">Serviço</th><th>Uso no projeto</th></tr>
+  <tr><td>Cloud Run</td><td>Os quatro componentes, com 1 a 2 instâncias cada e HTTPS gerenciado. Os serviços gRPC usam HTTP/2 de ponta a ponta (<code>--use-http2</code>).</td></tr>
+  <tr><td>Cloud Run Jobs</td><td>Execução das migrations do Prisma e do seed/limpeza dos dados de demonstração.</td></tr>
+  <tr><td>Cloud SQL</td><td>PostgreSQL 17 com dois bancos, <code>registro_db</code> e <code>matricula_db</code>. Cada serviço usa um usuário dono apenas do seu banco. A conexão é feita por socket Unix, sem IP liberado.</td></tr>
+  <tr><td>Artifact Registry</td><td>Repositório com as seis imagens: quatro de execução e duas de migração.</td></tr>
+  <tr><td>Secret Manager</td><td>Segredo do JWT, senha de acesso e URLs de conexão aos bancos, referenciados pelos serviços.</td></tr>
+  <tr><td>Cloud Logging</td><td>Logs em JSON com nível, serviço, identificador de correlação e número da tentativa.</td></tr>
+  <tr><td>IAM</td><td>Conta de serviço própria, com permissão apenas para conectar ao Cloud SQL e ler os segredos.</td></tr>
+</table>
+
+<h3>4.3 Configuração</h3>
+<p>Nenhum endereço ou segredo está fixo no código. Os endereços dos outros serviços, os prazos das chamadas e a variável de
+demonstração de falhas são variáveis de ambiente, editadas no painel do Cloud Run (<i>Editar e implantar nova revisão →
+Variáveis e secrets</i>). Os valores sensíveis aparecem ali como referências ao Secret Manager. Cada alteração gera uma nova
+revisão do serviço, sem interromper a anterior.</p>
+
+<h2>5 Estratégia de resiliência</h2>
+
+<h3>5.1 Mecanismos</h3>
+<div class="legenda">Tabela 4 – Mecanismos de tolerância a falhas.</div>
+<table>
+  <tr><th style="width:22%">Mecanismo</th><th>Descrição</th></tr>
+  <tr><td>Retry automático</td><td>Política nativa do gRPC: até 3 tentativas, apenas para o código <code>UNAVAILABLE</code>, com espera exponencial (100 ms, 200 ms).</td></tr>
+  <tr><td>Restrição a operações idempotentes</td><td>Só as consultas e a solicitação de matrícula são repetidas. A solicitação é idempotente porque cada pedido carrega um <code>request_id</code> único no banco, e uma repetição devolve a resposta já gravada. A reserva e a liberação de vaga não são repetidas, pois repeti-las após uma resposta perdida alteraria a vaga duas vezes.</td></tr>
+  <tr><td>Prazo (deadline)</td><td>Toda chamada gRPC tem prazo: 8 s no gateway e 2 s do matricula-service para o registro-service. As novas tentativas acontecem dentro desse prazo.</td></tr>
+  <tr><td>Queda de um serviço</td><td>O gateway converte <code>UNAVAILABLE</code> em HTTP 503 com mensagem amigável. As funções que não dependem do serviço indisponível continuam operando (degradação graciosa).</td></tr>
+  <tr><td>Compensação</td><td>Se a vaga for reservada e a gravação da matrícula falhar, a vaga é liberada.</td></tr>
+  <tr><td>Plataforma</td><td>O Cloud Run reinicia containers com falha e ajusta o número de instâncias. A reserva de vaga é uma única instrução SQL atômica, o que mantém a consistência com várias instâncias em paralelo.</td></tr>
+</table>
+
+<h3>5.2 Demonstração</h3>
+<p>Para demonstrar os mecanismos, o registro-service lê a variável <code>FALHA_SIMULADA</code>, alterada pelo painel do Cloud Run:</p>
 <ul>
-  <li><b>Artifact Registry</b>: 4 imagens de runtime e 2 de migrate, publicadas por <code>scripts/gcp.sh build</code>.</li>
-  <li><b>Cloud Run</b>: um serviço por componente, de 1 a 2 instâncias, com <i>startup CPU boost</i>. Os serviços gRPC
-  usam <code>--use-http2</code>: o Google termina o TLS e entrega HTTP/2 ao container, e o cliente usa TLS para
-  <code>*.run.app:443</code>.</li>
-  <li><b>Cloud SQL</b> (PostgreSQL 17, backup diário): uma instância com dois bancos. Cada serviço usa um usuário
-  <b>dono só do próprio banco</b>, sem permissão de conectar no outro. O acesso é por socket Unix
-  (<code>--add-cloudsql-instances</code>), sem IP liberado.</li>
-  <li><b>Secret Manager</b>: <code>JWT_SECRET</code>, <code>APP_PASSWORD</code> e as <code>DATABASE_URL</code>, referenciados como secrets no Cloud Run.</li>
-  <li><b>IAM</b>: service account própria, só com <code>cloudsql.client</code> e <code>secretAccessor</code>.</li>
-  <li><b>Configuração pelo painel</b>: endereços, prazos e <code>FALHA_SIMULADA</code> são editados em
-  <i>Editar e implantar nova revisão → Variáveis e secrets</i>. Cada alteração gera uma nova revisão.</li>
-  <li><b>Cloud Logging</b>: logs JSON (<code>severity</code>, <code>cid</code>, <code>tentativa</code>) pesquisáveis por campo.</li>
+  <li><b>transitoria:</b> a primeira tentativa de cada operação repetível falha com <code>UNAVAILABLE</code>. O serviço identifica a
+  repetição pelo metadado <code>grpc-previous-rpc-attempts</code>, enviado pelo cliente gRPC.</li>
+  <li><b>queda real:</b> o serviço é desativado no Cloud Run, com o número de instâncias em zero.</li>
 </ul>
-</div>
-</div>
-
-<h2><span class="num">5</span>Estratégia de resiliência</h2>
+<p>A Listagem 1, exportada do Cloud Logging, mostra uma matrícula feita com a falha transitória ativa. A primeira tentativa
+de verificação de pré-requisitos falha, o retry ocorre 129 ms depois e a matrícula é deferida. A reserva de vaga é executada
+uma única vez.</p>
+<div class="legenda">Listagem 1 – Logs de uma requisição (filtro <code>jsonPayload.cid="b56e99ba"</code>, horário UTC).</div>
+<pre>01:01:25.410 INFO    [gateway]   --> POST /api/v1/matriculas
+01:01:25.412 INFO    [gateway]       gRPC --> matricula.SolicitarMatricula
+01:01:25.427 INFO    [matricula] --> SolicitarMatricula {"matricula_aluno":"2021001",…}
+01:01:25.489 INFO    [registro]  --> VerificarPreRequisitos {"matricula_aluno":"2021001",…}
+01:01:25.489 WARNING [registro]  <== VerificarPreRequisitos UNAVAILABLE Falha simulada (FALHA_SIMULADA=transitoria) 1ms
+01:01:25.618 INFO    [registro]  --> VerificarPreRequisitos (tentativa 2)
+01:01:25.648 INFO    [registro]  <== VerificarPreRequisitos (tentativa 2) OK 30ms {"atendido":true,…}
+01:01:25.685 INFO    [registro]  --> ReservarVaga {"codigo_turma":"REDES-2026-1"}
+01:01:25.707 INFO    [registro]  <== ReservarVaga OK 22ms {"reservada":true,"vagas_disponiveis":24}
+01:01:25.729 INFO    [matricula] <== SolicitarMatricula OK 302ms {"status":"DEFERIDA",…}
+01:01:25.739 INFO    [gateway]   <== 201 POST /api/v1/matriculas 329ms</pre>
+<div class="legenda">Tabela 5 – Resultados medidos no Cloud Run.</div>
 <table>
-  <tr><th style="width:22%">Mecanismo</th><th>Implementação e justificativa</th></tr>
-  <tr><td class="k">Retry automático</td><td><code>retryPolicy</code> nativa do gRPC (service config do grpc-js): até 3 tentativas, só para <code>UNAVAILABLE</code>,
-  com backoff exponencial (100 ms, 200 ms). Uma falha transitória, como uma instância reiniciando, não chega ao usuário.</td></tr>
-  <tr><td class="k">Só em idempotentes</td><td>As leituras e <code>SolicitarMatricula</code> podem ser repetidas. Esta última é idempotente porque o <code>Idempotency-Key</code>
-  do cliente vira um <code>request_id</code> único no banco, e a repetição devolve a resposta já gravada. <code>ReservarVaga</code> e
-  <code>LiberarVaga</code> ficam <b>fora</b>: repeti-las após uma resposta perdida ocuparia duas vagas.</td></tr>
-  <tr><td class="k">Deadline</td><td>Toda chamada gRPC tem prazo (gateway 8 s; matrícula → registro 2 s), e as tentativas de retry cabem nele. Um serviço lento vira 504, sem travar quem chama.</td></tr>
-  <tr><td class="k">Queda de serviço</td><td>O ExceptionFilter traduz <code>UNAVAILABLE</code> em <b>503</b> com mensagem amigável, sem expor detalhes internos.
-  Há <b>degradação graciosa</b>: com o registro fora do ar, "Minhas matrículas" continua respondendo.</td></tr>
-  <tr><td class="k">Compensação</td><td>Se a vaga foi reservada, mas gravar a matrícula falhar, o matricula-service chama <code>LiberarVaga</code> (saga simplificada).</td></tr>
-  <tr><td class="k">Plataforma</td><td>O Cloud Run reinicia containers e escala instâncias. A reserva atômica (<code>UPDATE … WHERE vagas_ocupadas &lt; vagas_totais</code>) mantém a consistência entre instâncias.</td></tr>
+  <tr><th style="width:32%">Cenário</th><th>Resultado</th></tr>
+  <tr><td>Falha transitória ativa</td><td>Matrícula deferida (HTTP 201), sem erro para o usuário. A nova revisão com a variável alterada ficou pronta em cerca de 22 s.</td></tr>
+  <tr><td>registro-service desativado</td><td>Listagem de turmas: HTTP 503 em 0,8 s. "Minhas matrículas": HTTP 200. Nova matrícula: HTTP 503, sem gravar dados. Retorno do serviço em 7 s.</td></tr>
+  <tr><td>10 pedidos simultâneos pela última vaga</td><td>1 deferido, 9 indeferidos por falta de vaga, turma com 30/30 vagas ocupadas.</td></tr>
 </table>
 
-<div class="caixa">
-<p><b>Como a falha é demonstrada.</b> A variável <code>FALHA_SIMULADA</code> do registro-service é alterada no painel do Cloud Run.
-No modo <code>transitoria</code>, a 1ª tentativa de cada método com retry falha com <code>UNAVAILABLE</code>. O servidor reconhece
-a repetição pelo metadata <code>grpc-previous-rpc-attempts</code>, que o grpc-js envia a partir da 2ª tentativa. A queda real é feita
-desativando o serviço (<code>--scaling 0</code>).</p>
+<h2>6 Links públicos</h2>
+<div class="legenda">Tabela 6 – Endereços HTTPS dos serviços no Cloud Run.</div>
+<table>
+  <tr><th style="width:17%">Serviço</th><th style="width:47%">URL</th><th>Protocolo e verificação</th></tr>
+  <tr><td>frontend</td><td>https://frontend-279015981616.us-central1.run.app</td><td>HTTPS; acesso pelo navegador</td></tr>
+  <tr><td>api-gateway</td><td>https://api-gateway-279015981616.us-central1.run.app</td><td>REST/JSON; <code>/api/v1/health</code> responde 200</td></tr>
+  <tr><td>matricula-service</td><td>https://matricula-service-279015981616.us-central1.run.app</td><td>gRPC sobre HTTP/2 e TLS; cliente <code>grpcurl</code></td></tr>
+  <tr><td>registro-service</td><td>https://registro-service-279015981616.us-central1.run.app</td><td>gRPC sobre HTTP/2 e TLS; cliente <code>grpcurl</code></td></tr>
+</table>
+<p>A ausência de máquinas virtuais pode ser conferida no Compute Engine:</p>
+<div class="legenda">Listagem 2 – Instâncias de VM no projeto.</div>
+<pre>$ gcloud compute instances list
+Listed 0 items.</pre>
+
+<div style="break-inside: avoid">
+<h2>7 Código-fonte</h2>
+<p>O repositório <a href="https://github.com/augustoCAchaves/sd-sistema-academico">github.com/augustoCAchaves/sd-sistema-academico</a> contém:</p>
+<div class="legenda">Tabela 7 – Organização do repositório.</div>
+<table>
+  <tr><th style="width:38%">Conteúdo</th><th>Local</th></tr>
+  <tr><td>Contratos gRPC</td><td><code>packages/contratos-grpc/proto/</code></td></tr>
+  <tr><td>Frontend e API Gateway</td><td><code>apps/frontend/</code>, <code>apps/api-gateway/</code></td></tr>
+  <tr><td>Microsserviços</td><td><code>services/registro-service/</code>, <code>services/matricula-service/</code></td></tr>
+  <tr><td>Dockerfiles</td><td>um em cada pasta de componente; <code>docker-compose.yml</code> na raiz</td></tr>
+  <tr><td>Migrations e seed do banco</td><td><code>services/*/prisma/migrations/</code>, <code>services/registro-service/src/seed.ts</code></td></tr>
+  <tr><td>Build e deploy</td><td><code>scripts/gcp.sh</code> (build, publicação, migrations, deploy, reset, queda e retorno)</td></tr>
+  <tr><td>Testes de demonstração</td><td><code>scripts/demo-curl.sh</code>, <code>scripts/concorrencia.sh</code>, coleção Postman</td></tr>
+</table>
 </div>
+<p>O README documenta a execução local e na nuvem. A versão do T2 está preservada na tag <code>v2-entrega-t2</code>.</p>
 
-<p>O trecho abaixo, exportado do Cloud Logging e filtrado pelo correlation id <code>b56e99ba</code>, mostra uma matrícula com a falha
-transitória ativa. A requisição atravessa os três serviços, a 1ª tentativa de <code>VerificarPreRequisitos</code> falha, o retry
-acontece 129 ms depois e a matrícula é <b>deferida</b>. A reserva de vaga é executada uma única vez.</p>
-<div class="terminal"><span class="h">$ gcloud logging read 'jsonPayload.cid="b56e99ba"' --order=asc        (horários em UTC)</span>
-01:01:25.410 INFO    <span class="g">[gateway]</span>   --> POST /api/v1/matriculas
-01:01:25.412 INFO    <span class="g">[gateway]</span>       gRPC --> matricula.SolicitarMatricula
-01:01:25.427 INFO    <span class="m">[matricula]</span> --> SolicitarMatricula {"matricula_aluno":"2021001","codigo_turma":"REDES-2026-1",…}
-01:01:25.489 INFO    <span class="r">[registro]</span>  --> VerificarPreRequisitos {"matricula_aluno":"2021001","codigo_turma":"REDES-2026-1"}
-01:01:25.489 <span class="w">WARNING</span> <span class="r">[registro]</span>  <== VerificarPreRequisitos <span class="w">UNAVAILABLE Falha simulada (FALHA_SIMULADA=transitoria)</span> 1ms
-01:01:25.618 INFO    <span class="r">[registro]</span>  --> VerificarPreRequisitos <span class="t">(tentativa 2)</span>
-01:01:25.648 INFO    <span class="r">[registro]</span>  <== VerificarPreRequisitos <span class="t">(tentativa 2)</span> <span class="ok">OK</span> 30ms {"atendido":true,…}
-01:01:25.685 INFO    <span class="r">[registro]</span>  --> ReservarVaga {"codigo_turma":"REDES-2026-1"}
-01:01:25.707 INFO    <span class="r">[registro]</span>  <== ReservarVaga <span class="ok">OK</span> 22ms {"reservada":true,"vagas_disponiveis":24}
-01:01:25.729 INFO    <span class="m">[matricula]</span> <== SolicitarMatricula <span class="ok">OK</span> 302ms {"status":"DEFERIDA", …}
-01:01:25.739 INFO    <span class="g">[gateway]</span>   <== <span class="ok">201</span> POST /api/v1/matriculas 329ms</div>
-
-<table>
-  <tr><th style="width:34%">Cenário (medido no Cloud Run)</th><th>Resultado</th></tr>
-  <tr><td class="k">Falha transitória</td><td><span class="tag ok">201 DEFERIDA</span> sem erro para o usuário; a nova revisão com a variável ficou pronta em ~22 s.</td></tr>
-  <tr><td class="k">registro-service desativado</td><td>Turmas <span class="tag err">503</span> em 0,8 s · Minhas matrículas <span class="tag ok">200</span> · nova matrícula <span class="tag err">503</span>, sem gravar nada · retorno em 7 s.</td></tr>
-  <tr><td class="k">10 pedidos pela última vaga</td><td><span class="tag ok">1 DEFERIDA</span> <span class="tag warn">9 SEM_VAGA</span> e turma em 30/30, com várias instâncias em paralelo.</td></tr>
-</table>
-
-<h2><span class="num">6</span>Links públicos (HTTPS)</h2>
-<table>
-  <tr><th style="width:16%">Serviço</th><th style="width:46%">URL no Cloud Run</th><th>Protocolo · como verificar</th></tr>
-  <tr><td class="k">frontend</td><td><a href="https://frontend-279015981616.us-central1.run.app">https://frontend-279015981616.us-central1.run.app</a></td><td>HTTPS · navegador (login <code>2021001</code> / <code>sd2026</code>)</td></tr>
-  <tr><td class="k">api-gateway</td><td><a href="https://api-gateway-279015981616.us-central1.run.app/api/v1/health">https://api-gateway-279015981616.us-central1.run.app</a></td><td>REST/JSON · <code>/api/v1/health</code> → 200; <code>/api/v1/turmas</code> sem token → 401</td></tr>
-  <tr><td class="k">matricula-service</td><td>https://matricula-service-279015981616.us-central1.run.app</td><td>gRPC (HTTP/2, TLS :443) · <code>grpcurl … :443 matricula.MatriculaService/ListarMatriculas</code></td></tr>
-  <tr><td class="k">registro-service</td><td>https://registro-service-279015981616.us-central1.run.app</td><td>gRPC (HTTP/2, TLS :443) · <code>grpcurl … :443 registro.RegistroAcademicoService/ListarTurmas</code></td></tr>
-</table>
-<div class="terminal"><span class="h">$ gcloud compute instances list</span>
-<span class="t">Listed 0 items.</span>
-<span class="h">$ gcloud run services list --format='table(metadata.name,status.url)'</span>
-NAME               URL
-api-gateway        https://api-gateway-hxlju4emsa-uc.a.run.app
-frontend           https://frontend-hxlju4emsa-uc.a.run.app
-matricula-service  https://matricula-service-hxlju4emsa-uc.a.run.app
-registro-service   https://registro-service-hxlju4emsa-uc.a.run.app</div>
-<p class="nota">O Cloud Run expõe cada serviço em dois endereços equivalentes: o determinístico (tabela) e o listado pelo <code>gcloud</code>.</p>
-
-<h2><span class="num">7</span>Código-fonte e limitações</h2>
-<p>O repositório contém os Dockerfiles de cada componente, o <code>docker-compose.yml</code> local, os <code>.proto</code>, as
-migrations do Prisma (<code>services/*/prisma/migrations</code>), o seed, o script de build e deploy (<code>scripts/gcp.sh</code>:
-build, push, Jobs de migrate, deploy, reset, queda e retorno) e as baterias de teste (<code>demo-curl.sh</code>, coleção
-Postman, <code>concorrencia.sh</code>). O README documenta a execução local e na nuvem. A versão do T2 está na tag
-<code>v2-entrega-t2</code>.</p>
-<div class="caixa alerta">
-<p><b>Limitações conhecidas.</b></p>
+<h2>8 Limitações e trabalhos futuros</h2>
 <ul>
-  <li>As URLs dos serviços gRPC são públicas e não exigem autenticação. A evolução natural é <code>--no-allow-unauthenticated</code> com
-  <code>roles/run.invoker</code> só para as service accounts do gateway e do matrícula, que enviariam um ID token no metadata gRPC.</li>
-  <li>O login usa uma senha única de laboratório, sem tabela de usuários.</li>
-  <li>A compensação é síncrona e best-effort. Uma fila (Pub/Sub) tornaria a liberação da vaga garantida e permitiria lista de espera.</li>
+  <li><b>Endereços gRPC sem autenticação.</b> Os serviços gRPC têm URL pública sem autenticação. Como evolução, apenas as contas de
+  serviço do gateway e do matricula-service teriam permissão de invocação (<code>roles/run.invoker</code>).</li>
+  <li><b>Login de laboratório.</b> O login usa uma senha única, sem cadastro de usuários.</li>
+  <li><b>Compensação síncrona.</b> A compensação é síncrona e de melhor esforço. Uma fila de mensagens (Pub/Sub) garantiria a
+  liberação da vaga e permitiria uma lista de espera.</li>
 </ul>
-</div>
 
 </body>
 </html>
