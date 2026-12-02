@@ -2,5 +2,6 @@
 # Volta os dois bancos ao estado inicial da demo (vagas do seed, nenhuma matrícula).
 set -euo pipefail
 cd "$(dirname "$0")/.."
-docker compose exec -T matricula-service node dist/limpar.js
-docker compose exec -T registro-service node dist/seed.js
+# A imagem de runtime é distroless (sem shell); os scripts rodam pela imagem de migrate.
+docker compose run --rm -T matricula-migrate node dist/limpar.js
+docker compose run --rm -T registro-migrate node dist/seed.js

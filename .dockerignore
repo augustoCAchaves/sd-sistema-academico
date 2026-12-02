@@ -1,9 +1,13 @@
 **/node_modules
 **/dist
 **/src/generated
-**/.env
 .git
 docs
 **/*.md
 postman
 scripts
+
+# Segredos nunca entram no contexto de build (iriam parar nas camadas da imagem).
+**/.env
+**/.env.*
+!.env.example

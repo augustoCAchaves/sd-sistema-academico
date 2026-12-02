@@ -11,9 +11,9 @@
     "dev:frontend": "pnpm --filter @academico/frontend dev",
     "db:psql:registro": "docker compose exec postgres-registro psql -U academico -d registro_db",
     "db:psql:matricula": "docker compose exec postgres-matricula psql -U academico -d matricula_db",
-    "seed:registro": "docker compose exec registro-service node dist/seed.js",
+    "seed:registro": "docker compose run --rm registro-migrate node dist/seed.js",
     "grpc": "scripts/grpc.sh",
-    "limpar:matricula": "docker compose exec matricula-service node dist/limpar.js",
+    "limpar:matricula": "docker compose run --rm matricula-migrate node dist/limpar.js",
     "reset-demo": "scripts/reset-demo.sh"
   }
 }

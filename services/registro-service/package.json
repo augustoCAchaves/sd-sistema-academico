@@ -21,13 +21,13 @@
     "@nestjs/microservices": "^12.2.0",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
-    "prisma": "7.10.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2"
   },
   "devDependencies": {
     "@nestjs/cli": "^12.0.10",
     "@types/node": "^24.19.2",
+    "prisma": "7.10.1",
     "typescript": "~6.0.3"
   }
 }

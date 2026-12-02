@@ -33,15 +33,39 @@ services:
       timeout: 3s
       retries: 10
 
+  # Aplica as migrations e termina (na nuvem, o mesmo papel é do Cloud Run Job).
+  registro-migrate:
+    build:
+      context: .
+      dockerfile: services/registro-service/Dockerfile
+      target: migrate
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-academico}:${POSTGRES_PASSWORD:-academico}@postgres-registro:5432/registro_db
+    depends_on:
+      postgres-registro:
+        condition: service_healthy
+
   registro-service:
     build:
       context: .
       dockerfile: services/registro-service/Dockerfile
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-academico}:${POSTGRES_PASSWORD:-academico}@postgres-registro:5432/registro_db
-      GRPC_PORT: 50052
+      PORT: 50052
+      FALHA_SIMULADA: ${FALHA_SIMULADA:-off}
     depends_on:
-      postgres-registro:
+      registro-migrate:
+        condition: service_completed_successfully
+
+  matricula-migrate:
+    build:
+      context: .
+      dockerfile: services/matricula-service/Dockerfile
+      target: migrate
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-academico}:${POSTGRES_PASSWORD:-academico}@postgres-matricula:5432/matricula_db
+    depends_on:
+      postgres-matricula:
         condition: service_healthy
 
   matricula-service:
@@ -50,11 +74,11 @@ services:
       dockerfile: services/matricula-service/Dockerfile
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-academico}:${POSTGRES_PASSWORD:-academico}@postgres-matricula:5432/matricula_db
-      GRPC_PORT: 50051
+      PORT: 50051
       REGISTRO_GRPC_URL: ${REGISTRO_GRPC_URL:-registro-service:50052}
     depends_on:
-      postgres-matricula:
-        condition: service_healthy
+      matricula-migrate:
+        condition: service_completed_successfully
 
   api-gateway:
     build:
@@ -77,9 +101,9 @@ services:
     depends_on:
       - api-gateway
     environment:
-      GATEWAY_HOST: ${GATEWAY_HOST:-api-gateway:3000}
+      GATEWAY_URL: ${GATEWAY_URL:-http://api-gateway:3000}
     ports:
-      - "8080:80"
+      - "8080:8080"
 
 volumes:
   pgdata-registro:
